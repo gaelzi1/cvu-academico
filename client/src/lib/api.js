@@ -26,12 +26,15 @@ export const api = {
     request("/api/investigadores", { method: "POST", body: JSON.stringify(datos) }),
   actualizarInvestigador: (id, datos) =>
     request(`/api/investigadores/${id}`, { method: "PUT", body: JSON.stringify(datos) }),
+  eliminarInvestigador: (id) => request(`/api/investigadores/${id}`, { method: "DELETE" }),
   perfil: (id) => request(`/api/perfil/${id}`),
   orcid: (id) => request(`/api/orcid/${id}`),
   catalogoDivulgacion: () => request("/api/catalogos/divulgacion"),
   listar: (tabla, inv) => request(`/api/${tabla}?investigador=${inv}`),
   crear: (tabla, inv, valores) =>
     request(`/api/${tabla}`, { method: "POST", body: JSON.stringify({ investigador: inv, valores }) }),
+  actualizar: (tabla, inv, id, valores) =>
+    request(`/api/${tabla}/${id}`, { method: "PUT", body: JSON.stringify({ investigador: inv, valores }) }),
   eliminar: (tabla, inv, id) =>
     request(`/api/${tabla}/${id}?investigador=${inv}`, { method: "DELETE" }),
 };

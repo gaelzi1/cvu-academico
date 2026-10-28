@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MENU } from "./menu";
+import { MENU } from "../data/menu";
 
 function Chevron({ abierto }) {
   return (
@@ -44,11 +44,12 @@ export default function MenuLateral({ activo, onSelect, contar, ocultarPendiente
         hijo ? "pl-7 text-[13px]" : "pl-3 text-sm"
       } ${
         h.id === activo
-          ? "bg-brand font-medium text-white"
+          ? "bg-brand-strong font-medium text-white"
           : h.pendiente
-          ? "text-slate-400 hover:bg-brand-hover hover:text-brand"
-          : "text-slate-700 hover:bg-brand-hover hover:text-brand"
-      }`}>
+          ? "text-slate-400 hover:bg-slate-100"
+          : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+      }`}
+      aria-current={h.id === activo ? "page" : undefined}>
       <span>{h.t}</span>
       {!h.pendiente && !h.soloPerfil && <span className="text-xs opacity-60">{contar(h)}</span>}
     </button>
@@ -60,8 +61,8 @@ export default function MenuLateral({ activo, onSelect, contar, ocultarPendiente
     return (
       <div key={g.id}>
         <button onClick={() => alternar(g, hijos)} aria-expanded={abierto}
-          className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-sm font-medium hover:bg-brand-hover hover:text-brand ${
-            padreActivo === g.id ? "text-brand" : "text-slate-700"
+          className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-sm font-medium hover:bg-slate-100 ${
+            padreActivo === g.id ? "text-brand-strong" : "text-slate-700"
           }`}>
           <span>{g.t}</span>
           <span className="flex items-center gap-2">
@@ -88,7 +89,7 @@ export default function MenuLateral({ activo, onSelect, contar, ocultarPendiente
   const opcionales = items(MENU.opcionales, true);
 
   return (
-    <nav className="rounded-xl border border-marco bg-white p-3">
+    <nav className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
       {encabezados && (
         <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Obligatorios</p>
       )}
