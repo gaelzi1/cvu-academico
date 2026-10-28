@@ -27,6 +27,15 @@ const TITULO = {
 
 const SERIF = { fontFamily: "Georgia, 'Times New Roman', serif" };
 
+// Devuelve la URL solo si es http(s); descarta "javascript:" y similares guardados antes de validarse
+function urlSegura(v) {
+  try {
+    return ["http:", "https:"].includes(new URL(v).protocol) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------- Lista de registros de una tabla ---------- */
 function Registros({ tabla, filas }) {
   const s = POR_TABLA[tabla];
@@ -52,8 +61,8 @@ function Registros({ tabla, filas }) {
               </p>
             )}
             {largos.map(([k]) => <p key={k} className="mt-1 text-sm text-slate-700">{r[k]}</p>)}
-            {r.evidencia_url && (
-              <a href={r.evidencia_url} target="_blank" rel="noreferrer" className="text-sm font-medium text-marco hover:underline">
+            {urlSegura(r.evidencia_url) && (
+              <a href={urlSegura(r.evidencia_url)} target="_blank" rel="noreferrer" className="text-sm font-medium text-marco hover:underline">
                 Ver evidencia
               </a>
             )}
@@ -136,8 +145,8 @@ function PerfilInvestigador({ id }) {
 
             <div className="mt-8 flex flex-col gap-6 sm:flex-row">
               <div className="h-[260px] w-[200px] shrink-0 self-center overflow-hidden rounded-xl border border-marco sm:self-start">
-                {inv.foto_url ? (
-                  <img src={inv.foto_url} alt={inv.nombre_completo} className="h-full w-full object-cover" />
+                {urlSegura(inv.foto_url) ? (
+                  <img src={urlSegura(inv.foto_url)} alt={inv.nombre_completo} className="h-full w-full object-cover" />
                 ) : (
                   <Silueta />
                 )}
@@ -202,7 +211,7 @@ function Directorio() {
             <a key={i.id} href={`/perfil/${i.id}`}
               className="flex items-center gap-3 rounded-xl border border-marco bg-slate-50 p-3 hover:border-brand-hover hover:bg-brand-hover/15">
               <div className="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400">
-                {i.foto_url ? <img src={i.foto_url} alt="" className="h-full w-full object-cover" /> : i.nombre?.[0]}
+                {urlSegura(i.foto_url) ? <img src={urlSegura(i.foto_url)} alt="" className="h-full w-full object-cover" /> : i.nombre?.[0]}
               </div>
               <div className="min-w-0">
                 <p className="truncate font-medium">{i.nombre_completo}</p>

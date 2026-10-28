@@ -8,6 +8,39 @@ export const inputCls =
 const btnPrimary = "rounded-lg bg-brand px-4 py-2 text-sm text-white hover:bg-brand-hover hover:text-brand disabled:opacity-50";
 const btnOutline = "rounded-lg border border-brand px-4 py-2 text-sm text-brand hover:bg-brand-hover";
 
+/* ---------- Inicio de sesión de la administración ---------- */
+export function Login({ onLogin }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  const entrar = async (e) => {
+    e.preventDefault();
+    setEnviando(true);
+    try {
+      await onLogin(password);
+    } catch (err) {
+      setError(err.message);
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <form onSubmit={entrar} className="mx-auto mt-16 max-w-sm rounded-xl border border-marco bg-white p-6">
+      <h2 className="mb-4 text-base font-medium">Administración del CVU</h2>
+      <label className="flex flex-col gap-1 text-xs text-slate-500">
+        Contraseña
+        <input className={inputCls} type="password" autoFocus value={password}
+          onChange={(e) => { setError(""); setPassword(e.target.value); }} />
+      </label>
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      <button type="submit" disabled={enviando || !password} className={`mt-4 w-full ${btnPrimary}`}>
+        {enviando ? "Entrando…" : "Entrar"}
+      </button>
+    </form>
+  );
+}
+
 /* ---------- Campo genérico ---------- */
 function Campo({ campo, valores, onChange, catalogo }) {
   const [k, etiqueta, tipo, opciones, opcional] = campo;

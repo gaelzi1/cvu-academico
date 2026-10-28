@@ -1,4 +1,9 @@
 // Cliente HTTP de la API (Express + MySQL)
+
+// La administración registra aquí qué hacer si la sesión expira (respuesta 401)
+let alExpirarSesion = null;
+export const onSesionExpirada = (fn) => { alExpirarSesion = fn; };
+
 async function request(url, options) {
   const res = await fetch(url, {
     headers: { "Content-Type": "application/json" },
@@ -6,12 +11,16 @@ async function request(url, options) {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
+    if (res.status === 401 && url !== "/api/login") alExpirarSesion?.();
     throw new Error(body.error || `Error ${res.status}`);
   }
   return res.status === 204 ? null : res.json();
 }
 
 export const api = {
+  sesion: () => request("/api/sesion"),
+  login: (password) => request("/api/login", { method: "POST", body: JSON.stringify({ password }) }),
+  logout: () => request("/api/logout", { method: "POST" }),
   investigadores: () => request("/api/investigadores"),
   crearInvestigador: (datos) =>
     request("/api/investigadores", { method: "POST", body: JSON.stringify(datos) }),

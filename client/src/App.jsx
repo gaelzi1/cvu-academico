@@ -1,11 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "./api";
+import { api, onSesionExpirada } from "./api";
 import { SECCIONES } from "./secciones";
 import { HOJAS, filasDe } from "./menu";
 import MenuLateral from "./MenuLateral";
-import { Formulario, Tabla, FormInvestigador, Ficha, inputCls } from "./components";
+import { Formulario, Tabla, FormInvestigador, Ficha, Login, inputCls } from "./components";
 
+// Pide la contraseña antes de mostrar la administración
 export default function App() {
+  const [admin, setAdmin] = useState(null); // null = verificando
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    onSesionExpirada(() => setAdmin(false));
+    api.sesion().then((r) => setAdmin(r.admin)).catch((e) => setError(`No se pudo conectar con la API: ${e.message}`));
+  }, []);
+
+  if (error) return <p className="p-6 text-red-700">{error}</p>;
+  if (admin === null) return <p className="p-6 text-slate-500">Cargando…</p>;
+  if (!admin)
+    return (
+      <div className="min-h-screen bg-slate-100 px-4 text-slate-900">
+        <Login onLogin={async (password) => { await api.login(password); setAdmin(true); }} />
+      </div>
+    );
+  return <Administracion onLogout={() => api.logout().finally(() => setAdmin(false))} />;
+}
+
+function Administracion({ onLogout }) {
   const [investigadores, setInvestigadores] = useState(null); // null = cargando
   const [idInv, setIdInv] = useState(null);
   const [catalogo, setCatalogo] = useState(null);
@@ -108,6 +129,9 @@ export default function App() {
             </button>
           </div>
         )}
+        <button onClick={onLogout} className="text-sm text-slate-500 hover:underline">
+          Cerrar sesión
+        </button>
       </header>
 
       <div className="mx-auto max-w-6xl p-4">

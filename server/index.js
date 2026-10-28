@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import express from "express";
 import mysql from "mysql2/promise";
 import { TABLES } from "./tables.js";
@@ -27,6 +28,78 @@ class HttpError extends Error {
     this.status = status;
   }
 }
+
+// Solo acepta URLs http(s); evita guardar "javascript:..." que luego se usa en href/src
+function urlSegura(v, campo) {
+  if (v == null) return null;
+  let u;
+  try { u = new URL(v); } catch { u = null; }
+  if (!u || !["http:", "https:"].includes(u.protocol))
+    throw new HttpError(400, `${campo} debe ser una URL que empiece con http:// o https://`);
+  return v;
+}
+
+/* ---------------- Autenticación (administración) ---------------- */
+// Una contraseña de administrador (ADMIN_PASSWORD) y una cookie firmada con SESSION_SECRET.
+// Las consultas (GET) son públicas; crear, editar y eliminar requieren sesión.
+const { ADMIN_PASSWORD, SESSION_SECRET } = process.env;
+if (!ADMIN_PASSWORD || !SESSION_SECRET || SESSION_SECRET.length < 32) {
+  console.error("Configure ADMIN_PASSWORD y SESSION_SECRET (32+ caracteres) en server/.env (ver server/.env.example)");
+  process.exit(1);
+}
+
+const COOKIE = "cvu_sesion";
+const DURACION = 8 * 60 * 60 * 1000; // 8 horas
+
+const firmar = (exp) => createHmac("sha256", SESSION_SECRET).update(String(exp)).digest("hex");
+const sha = (s) => createHash("sha256").update(String(s)).digest();
+
+function sesionValida(req) {
+  const valor = (req.headers.cookie ?? "")
+    .split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${COOKIE}=`))
+    ?.slice(COOKIE.length + 1);
+  const [exp, firma] = (valor ?? "").split(".");
+  if (!exp || !firma || Number(exp) < Date.now()) return false;
+  const esperada = firmar(exp);
+  return firma.length === esperada.length && timingSafeEqual(Buffer.from(firma), Buffer.from(esperada));
+}
+
+const requiereAdmin = (req, _res, next) =>
+  next(sesionValida(req) ? undefined : new HttpError(401, "Inicie sesión para hacer cambios"));
+
+// Límite simple de intentos fallidos por IP: 5 cada 15 minutos
+const intentos = new Map(); // ip -> { n, desde }
+const VENTANA = 15 * 60 * 1000;
+
+app.post("/api/login", (req, res) => {
+  const ip = req.ip;
+  const reg = intentos.get(ip);
+  if (reg && Date.now() - reg.desde < VENTANA && reg.n >= 5)
+    throw new HttpError(429, "Demasiados intentos. Espere 15 minutos.");
+  if (!timingSafeEqual(sha(req.body?.password), sha(ADMIN_PASSWORD))) {
+    const vigente = reg && Date.now() - reg.desde < VENTANA;
+    intentos.set(ip, { n: vigente ? reg.n + 1 : 1, desde: vigente ? reg.desde : Date.now() });
+    throw new HttpError(401, "Contraseña incorrecta");
+  }
+  intentos.delete(ip);
+  const exp = Date.now() + DURACION;
+  res.cookie(COOKIE, `${exp}.${firmar(exp)}`, {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: DURACION,
+  });
+  res.status(204).end();
+});
+
+app.post("/api/logout", (_req, res) => {
+  res.clearCookie(COOKIE);
+  res.status(204).end();
+});
+
+app.get("/api/sesion", (req, res) => res.json({ admin: sesionValida(req) }));
 
 /* ---------------- Investigadores ---------------- */
 const SNII = ["Candidato/a", "Nivel I", "Nivel II", "Nivel III", "Emérito/a"];
@@ -62,7 +135,7 @@ async function datosInvestigador(b) {
   const inst = t(b.institucion);
   return [
     b.nombre.trim(), b.apellido_paterno.trim(), t(b.apellido_materno),
-    b.correo.trim(), t(b.telefono), t(b.snii), t(b.breve_semblanza), t(b.foto_url),
+    b.correo.trim(), t(b.telefono), t(b.snii), t(b.breve_semblanza), urlSegura(t(b.foto_url), "La URL de la foto"),
     inst ? await resolverRef(pool, "id_institucion", inst) : null,
     orcid,
   ];
@@ -73,7 +146,7 @@ app.get("/api/investigadores", ah(async (_req, res) => {
   res.json(rows);
 }));
 
-app.post("/api/investigadores", ah(async (req, res) => {
+app.post("/api/investigadores", requiereAdmin, ah(async (req, res) => {
   const [r] = await pool.query(
     `INSERT INTO investigador
        (nombre, apellido_paterno, apellido_materno, correo, telefono, snii,
@@ -84,7 +157,7 @@ app.post("/api/investigadores", ah(async (req, res) => {
   res.status(201).json({ id: r.insertId });
 }));
 
-app.put("/api/investigadores/:id", ah(async (req, res) => {
+app.put("/api/investigadores/:id", requiereAdmin, ah(async (req, res) => {
   await pool.query(
     `UPDATE investigador
      SET nombre=?, apellido_paterno=?, apellido_materno=?, correo=?, telefono=?,
@@ -216,7 +289,7 @@ app.get("/api/:tabla", ah(async (req, res) => {
   res.json(rows);
 }));
 
-app.post("/api/:tabla", ah(async (req, res) => {
+app.post("/api/:tabla", requiereAdmin, ah(async (req, res) => {
   const def = getDef(req);
   const inv = invId(req.body.investigador);
   const valores = req.body.valores || {};
@@ -229,6 +302,7 @@ app.post("/api/:tabla", ah(async (req, res) => {
       let v = valores[c];
       v = v === undefined || String(v).trim() === "" ? null : String(v).trim();
       if (v !== null && ["id_institucion", "id_pais", "id_tipo"].includes(c)) v = await resolverRef(conn, c, v);
+      if (c === "evidencia_url") v = urlSegura(v, "La evidencia");
       cols.push(c);
       vals.push(v);
     }
@@ -246,7 +320,7 @@ app.post("/api/:tabla", ah(async (req, res) => {
   }
 }));
 
-app.delete("/api/:tabla/:id", ah(async (req, res) => {
+app.delete("/api/:tabla/:id", requiereAdmin, ah(async (req, res) => {
   const def = getDef(req);
   await pool.query(`DELETE FROM ${req.params.tabla} WHERE ${def.pk} = ? AND id_investigador = ?`, [
     Number(req.params.id),

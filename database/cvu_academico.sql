@@ -10,6 +10,12 @@ USE cvu_academico;
 -- 1. TABLAS BASE Y CATÁLOGOS COMPARTIDOS
 -- =====================================================================
 
+-- Instituciones (se reutiliza en casi todas las secciones)
+CREATE TABLE institucion (
+  id_institucion INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre         VARCHAR(200) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
 -- Dueño de todos los registros (permite varios investigadores en la BD)
 CREATE TABLE investigador (
   id_investigador INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -17,13 +23,14 @@ CREATE TABLE investigador (
   apellido_paterno VARCHAR(100) NOT NULL,
   apellido_materno VARCHAR(100) NULL,
   correo          VARCHAR(150) NOT NULL UNIQUE,
-  created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
--- Instituciones (se reutiliza en casi todas las secciones)
-CREATE TABLE institucion (
-  id_institucion INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  nombre         VARCHAR(200) NOT NULL UNIQUE
+  orcid           CHAR(19) NULL UNIQUE,
+  telefono        VARCHAR(25) NULL,
+  snii            ENUM('Candidato/a','Nivel I','Nivel II','Nivel III','Emérito/a') NULL,
+  breve_semblanza TEXT NULL,
+  foto_url        VARCHAR(500) NULL,
+  id_institucion  INT UNSIGNED NULL,
+  created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_inv_inst FOREIGN KEY (id_institucion) REFERENCES institucion(id_institucion)
 ) ENGINE=InnoDB;
 
 CREATE TABLE pais (
