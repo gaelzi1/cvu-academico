@@ -1,0 +1,9 @@
+/* Etiqueta de campo: texto legible, y "opcional" con menos peso para no competir con el nombre */
+export default function Etiqueta({ htmlFor, texto, opcional }) {
+  return (
+    <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">
+      {texto}
+      {opcional && <span className="ml-1 font-normal text-slate-400">(opcional)</span>}
+    </label>
+  );
+}

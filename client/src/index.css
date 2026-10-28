@@ -6,4 +6,7 @@
   --color-brand: #00B0AD;        /* botones */
   --color-brand-hover: #D6D6D6;  /* hover */
   --color-marco: #bbb;        /* marcos y bordes */
+  /* Turquesa oscuro para fondos con texto blanco (contraste AA; el #00B0AD no lo cumple) */
+  --color-brand-strong: #007A78;
+  --color-brand-strong-hover: #005654;
 }

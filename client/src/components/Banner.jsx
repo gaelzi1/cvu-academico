@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { api } from "../lib/api";
 
 /* ---------------------------------------------------------------
    Menú del banner. Para agregar o cambiar opciones edite solo esta lista.
@@ -78,11 +79,17 @@ function Chevron({ abierto }) {
  
  
  
-export default function Banner({ logo }) {
+// sinSesion: oculta el botón "Iniciar sesión" (por ejemplo, en la propia pantalla de login)
+export default function Banner({ logo, sinSesion = false }) {
   const [abierto, setAbierto] = useState(null); // índice del submenú abierto
   const [movil, setMovil] = useState(false); // menú hamburguesa abierto
   const escritorio = useEscritorio();
   const ref = useRef(null);
+  const [admin, setAdmin] = useState(false); // con sesión activa el botón lleva directo a la administración
+
+  useEffect(() => {
+    if (!sinSesion) api.sesion().then((r) => setAdmin(r.admin)).catch(() => {});
+  }, [sinSesion]);
 
   // Cerrar con clic fuera o con Escape
   useEffect(() => {
@@ -102,11 +109,20 @@ export default function Banner({ logo }) {
     <header ref={ref} className="w-full">
       {/* Franja gris con el logo */}
       <div style={{ backgroundColor: GRIS }}>
-        <div className=" flex max-w-7xl items-center px-10  py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-10 py-5">
           {logo ?? (
             <div className="rounded-lg border-2 border-dashed border-slate-400 px-6 py-4 text-sm text-slate-500">
-              
+
             </div>
+          )}
+          {!sinSesion && (
+            <a
+              href="/admin"
+              style={{ backgroundColor: TURQUESA }}
+              className="rounded-lg px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            >
+              {admin ? "Administración" : "Iniciar sesión"}
+            </a>
           )}
         </div>
       </div>

@@ -1,11 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
-import App from "./App.jsx";
-import Perfil from "./Perfil.jsx";
+import AdminApp from "./admin/AdminApp.jsx";
+import PublicoApp from "./publico/PublicoApp.jsx";
 
-// /perfil y /perfil/:id = consulta pública; cualquier otra ruta = administración
-const Page = window.location.pathname.startsWith("/perfil") ? Perfil : App;
+// /admin = administración (pide sesión); cualquier otra ruta = consulta pública (directorio y /perfil/:id)
+const Page = window.location.pathname.startsWith("/admin") ? AdminApp : PublicoApp;
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

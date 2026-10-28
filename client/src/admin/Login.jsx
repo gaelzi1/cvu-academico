@@ -1,0 +1,83 @@
+import { useState } from "react";
+import { inputCls, btnPrimary } from "../components/ui";
+
+/* ---------- Inicio de sesión de la administración ---------- */
+function Ojo({ tachado }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {tachado && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
+export default function Login({ onLogin }) {
+  const [password, setPassword] = useState("");
+  const [ver, setVer] = useState(false);
+  const [mayusculas, setMayusculas] = useState(false);
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  const entrar = async (e) => {
+    e.preventDefault();
+    setEnviando(true);
+    try {
+      await onLogin(password);
+    } catch (err) {
+      setError(err.message);
+      setPassword("");
+      setEnviando(false);
+    }
+  };
+
+  // Aviso de Bloq Mayús: la contraseña distingue mayúsculas
+  const revisarMayus = (e) => setMayusculas(e.getModifierState?.("CapsLock") ?? false);
+
+  return (
+    <form onSubmit={entrar} noValidate
+      className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
+      <div className="h-1.5 bg-brand" />
+      <div className="p-8">
+        <div className="mb-6 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </div>
+          <h1 className="text-xl font-semibold text-slate-900">Iniciar sesión</h1>
+          <p className="mt-1 text-sm text-slate-500">Administración del CVU Académico</p>
+        </div>
+
+        <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
+        <div className="relative">
+          <input id="password" name="password" type={ver ? "text" : "password"} autoComplete="current-password"
+            autoFocus required value={password} aria-invalid={Boolean(error)} aria-describedby="login-ayuda"
+            className={`${inputCls} pr-11 ${error ? "border-red-400" : ""}`}
+            onChange={(e) => { setError(""); setPassword(e.target.value); }}
+            onKeyDown={revisarMayus} onKeyUp={revisarMayus} />
+          <button type="button" onClick={() => setVer(!ver)}
+            aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 hover:text-slate-600">
+            <Ojo tachado={ver} />
+          </button>
+        </div>
+
+        <div id="login-ayuda" aria-live="polite" className="min-h-6 pt-1.5 text-sm">
+          {error ? (
+            <p className="text-red-700">{error}</p>
+          ) : mayusculas ? (
+            <p className="text-amber-700">Bloq Mayús está activado</p>
+          ) : null}
+        </div>
+
+        <button type="submit" disabled={enviando || !password} className={`mt-2 w-full font-medium ${btnPrimary}`}>
+          {enviando ? "Verificando…" : "Entrar"}
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -1,5 +1,6 @@
 /* ---------------------------------------------------------------
-   Menú lateral compartido por la administración (App.jsx) y el perfil público (Perfil.jsx).
+   Menú lateral compartido por la administración (admin/Administracion.jsx)
+   y el perfil público (publico/PerfilInvestigador.jsx).
    - Elemento simple:   { id, t, tabla }                       -> una página
    - Elemento con grupo: { id, t, hijos: [ {id, t, tabla, cat?} ] } -> cada hijo es su propia página
    - cat: nombre de la categoría de Divulgación (debe coincidir con cat_categoria_divulgacion)
