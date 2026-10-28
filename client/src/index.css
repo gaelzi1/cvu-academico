@@ -1,0 +1,9 @@
+
+@import "tailwindcss";
+
+/* Paleta de la aplicación: úsela como bg-brand, text-marco, hover:bg-brand-hover, etc. */
+@theme {
+  --color-brand: #00B0AD;        /* botones */
+  --color-brand-hover: #D6D6D6;  /* hover */
+  --color-marco: #bbb;        /* marcos y bordes */
+}

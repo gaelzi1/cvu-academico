@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState } from "react";
+
+/* ---------------------------------------------------------------
+   Menú del banner. Para agregar o cambiar opciones edite solo esta lista.
+   - Sin "sub": el elemento es un enlace directo.
+   - Con "sub": el elemento despliega un submenú.
+---------------------------------------------------------------- */
+const MENU = [
+  { t: "Inicio", href: "/" },
+  {
+    t: "Conócenos",
+    sub: [
+      { t: "Presentación", href: "/conocenos/presentacion" },
+      { t: "Historia", href: "/conocenos/historia" },
+      { t: "Objetivos", href: "/conocenos/objetivos" },
+      { t: "Misión y valores", href: "/conocenos/mision-y-valores" },
+      { t: "Estructura", href: "/conocenos/estructura" },
+    ],
+  },
+  {
+    t: "Comunidad académica",
+    sub: [
+      { t: "Investigadores adscritos", href: "/perfil" },
+      { t: "Colaboradores", href: "/colaboradores" },
+    ],
+  },
+  {
+    t: "Investigación e innovación",
+    sub: [
+      { t: "Orientación de las investigaciones", href: "/investigacion/orientacion" },
+      { t: "Líneas de generación y aplicación de conocimiento", href: "/investigacion/lineas" },
+      { t: "Difusión, divulgación y acceso universal al conocimiento", href: "/investigacion/difusion" },
+      { t: "Programa Aprehendere", href: "/investigacion/aprehendere" },
+    ],
+  },
+  {
+    t: "Formación de investigadores",
+    sub: [
+      { t: "Investigación en tecnología educativa", href: "/formacion/tecnologia-educativa" },
+      { t: "Estudiantes de posgrado en formación", href: "/formacion/estudiantes" },
+    ],
+  },
+  {
+    t: "Transferencia de conocimientos y servicios",
+    sub: [
+      { t: "¿Cómo transferimos el conocimiento?", href: "/transferencia/como" },
+      { t: "Proyectos especiales", href: "/transferencia/proyectos-especiales" },
+      { t: "ECE-CONOCER", href: "/transferencia/ece-conocer" },
+    ],
+  },
+];
+
+const TURQUESA = "#00B0AD";
+const GRIS = "#D6D6D6";
+
+/* Detecta si la pantalla es de escritorio (menú con hover) o móvil (acordeón) */
+function useEscritorio(query = "(min-width: 1280px)") {
+  const [ok, setOk] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const fn = () => setOk(m.matches);
+    m.addEventListener("change", fn);
+    return () => m.removeEventListener("change", fn);
+  }, [query]);
+  return ok;
+}
+
+function Chevron({ abierto }) {
+  return (
+    <svg viewBox="0 0 20 20" className={`h-4 w-4 shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 8l5 5 5-5" />
+    </svg>
+  );
+}
+
+
+ 
+ 
+ 
+export default function Banner({ logo }) {
+  const [abierto, setAbierto] = useState(null); // índice del submenú abierto
+  const [movil, setMovil] = useState(false); // menú hamburguesa abierto
+  const escritorio = useEscritorio();
+  const ref = useRef(null);
+
+  // Cerrar con clic fuera o con Escape
+  useEffect(() => {
+    const fuera = (e) => { if (!ref.current?.contains(e.target)) setAbierto(null); };
+    const esc = (e) => { if (e.key === "Escape") setAbierto(null); };
+    document.addEventListener("mousedown", fuera);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", fuera);
+      document.removeEventListener("keydown", esc);
+    };
+  }, []);
+
+  const alClic = (i) => setAbierto(escritorio ? i : abierto === i ? null : i);
+
+  return (
+    <header ref={ref} className="w-full">
+      {/* Franja gris con el logo */}
+      <div style={{ backgroundColor: GRIS }}>
+        <div className=" flex max-w-7xl items-center px-10  py-5">
+          {logo ?? (
+            <div className="rounded-lg border-2 border-dashed border-slate-400 px-6 py-4 text-sm text-slate-500">
+              
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Barra turquesa */}
+      <nav style={{ backgroundColor: TURQUESA }} aria-label="Principal">
+        <div className="mx-auto max-w-7xl px-4 xl:px-6">
+          {/* Botón hamburguesa (solo en pantallas menores a xl) */}
+          <button
+            onClick={() => setMovil(!movil)}
+            aria-expanded={movil}
+            className="flex h-14 w-full items-center justify-between text-sm font-medium uppercase text-white xl:hidden"
+          >
+            Menú
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d={movil ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />
+            </svg>
+          </button>
+
+          <ul className={`${movil ? "flex" : "hidden"} flex-col xl:flex xl:flex-row`}>
+            {MENU.map((item, i) => {
+              const esAbierto = abierto === i;
+              const alinearDerecha = i === MENU.length - 1; // evita que el último panel se salga de la pantalla
+              const estilo = `flex w-full items-center gap-2 px-[18px] py-3 text-left text-[15px] font-medium uppercase tracking-tight transition-colors xl:h-[70px] xl:w-auto xl:py-0 ${
+                esAbierto ? "bg-white text-slate-700" : "text-white hover:bg-white/15"
+              }`;
+
+              return (
+                <li
+                  key={item.t}
+                  className="relative"
+                  onMouseEnter={() => escritorio && item.sub && setAbierto(i)}
+                  onMouseLeave={() => escritorio && setAbierto(null)}
+                >
+                  {item.sub ? (
+                    <button className={estilo} aria-haspopup="true" aria-expanded={esAbierto} onClick={() => alClic(i)}>
+                      {item.t}
+                      <Chevron abierto={esAbierto} />
+                    </button>
+                  ) : (
+                    <a href={item.href} className={estilo}>{item.t}</a>
+                  )}
+
+                  {item.sub && esAbierto && (
+                    <ul
+                      className={`bg-white xl:absolute xl:top-full xl:z-50 xl:min-w-[280px] xl:shadow-lg ${
+                        alinearDerecha ? "xl:right-0" : "xl:left-0"
+                      }`}
+                    >
+                      {item.sub.map((s) => (
+                        <li key={s.t}>
+                          <a
+                            href={s.href}
+                            className="block px-5 py-3 text-sm text-slate-700 transition-colors hover:bg-[#00B0AD] hover:text-white"
+                          >
+                            {s.t}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </nav>
+    </header>
+  );
+}

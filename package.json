@@ -1,0 +1,9 @@
+{
+  "name": "cvu-academico",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n api,web -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\""
+  },
+  "devDependencies": { "concurrently": "^9.0.1" }
+}
