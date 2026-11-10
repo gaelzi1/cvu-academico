@@ -3,8 +3,18 @@ import { Router } from "express";
 import { HttpError, ah } from "../http.js";
 import { normalizarOrcid, orcidValido, resumirRegistro } from "../orcid.js";
 
-const cacheOrcid = new Map(); // id -> { t, datos }
+const cacheOrcid = new Map(); // id -> { t, datos }; el Map conserva el orden de inserción
 const UNA_HORA = 60 * 60 * 1000;
+const MAX_CACHE = 500; // límite de entradas para que la memoria no crezca sin control
+
+// Guarda en caché: primero quita lo vencido y, si aún está lleno, la entrada más antigua
+function guardarEnCache(id, datos) {
+  const ahora = Date.now();
+  for (const [k, e] of cacheOrcid) if (ahora - e.t >= UNA_HORA) cacheOrcid.delete(k);
+  if (cacheOrcid.size >= MAX_CACHE) cacheOrcid.delete(cacheOrcid.keys().next().value);
+  cacheOrcid.delete(id); // al reinsertarlo queda al final (el más reciente)
+  cacheOrcid.set(id, { t: ahora, datos });
+}
 
 const router = Router();
 
@@ -26,7 +36,7 @@ router.get("/:id", ah(async (req, res) => {
   if (r.status === 404) throw new HttpError(404, "ORCID no encontró ese iD");
   if (!r.ok) throw new HttpError(502, `ORCID respondió con error ${r.status}`);
   const datos = resumirRegistro(await r.json());
-  cacheOrcid.set(id, { t: Date.now(), datos });
+  guardarEnCache(id, datos);
   res.json(datos);
 }));
 

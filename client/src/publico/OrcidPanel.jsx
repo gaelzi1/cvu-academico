@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { useState } from "react";
+import { urlSegura } from "../lib/url";
 
-const POR_PAGINA = 10;
+const POR_PAGINA = 10; // obras visibles antes de pulsar "Mostrar las N obras"
 
 // Tipos de obra de ORCID en español (si no está en la lista, se muestra legible)
 const TIPOS = {
@@ -21,20 +21,17 @@ const TIPOS = {
   TRANSLATION: "Traducción",
   OTHER: "Otro",
 };
-const tipo = (t) => (t ? TIPOS[t] ?? t.replaceAll("_", " ").toLowerCase() : null);
+// ORCID manda el tipo como "journal-article"; se normaliza a "JOURNAL_ARTICLE" para buscarlo
+const tipo = (t) => (t ? TIPOS[t.toUpperCase().replaceAll("-", "_")] ?? t.replaceAll(/[_-]/g, " ").toLowerCase() : null);
 
-/** Obras del investigador obtenidas de la API pública de ORCID. */
-export default function OrcidPanel({ orcid }) {
-  const [obras, setObras] = useState(null);
-  const [error, setError] = useState("");
+/**
+ * Obras del investigador obtenidas de la API pública de ORCID.
+ * La consulta la hace PerfilInvestigador (para mostrar el conteo en el menú) y pasa aquí el resultado:
+ * - obras: lista de obras, o null mientras se consulta
+ * - error: mensaje si la consulta falló
+ */
+export default function OrcidPanel({ orcid, obras, error }) {
   const [todas, setTodas] = useState(false);
-
-  useEffect(() => {
-    if (!orcid) return;
-    setObras(null);
-    setError("");
-    api.orcid(orcid).then((d) => setObras(d.obras)).catch((e) => setError(e.message));
-  }, [orcid]);
 
   if (!orcid) return <p className="text-sm text-slate-500">Este investigador aún no tiene un ORCID iD registrado.</p>;
   if (error)
@@ -67,8 +64,8 @@ export default function OrcidPanel({ orcid }) {
                   ))}
                 </p>
               )}
-              {o.url && (
-                <a href={o.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-marco hover:underline">
+              {urlSegura(o.url) && (
+                <a href={urlSegura(o.url)} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand-strong hover:underline">
                   Ver publicación
                 </a>
               )}
@@ -77,7 +74,7 @@ export default function OrcidPanel({ orcid }) {
         })}
       </ul>
       {obras.length > POR_PAGINA && (
-        <button onClick={() => setTodas(!todas)} className="mt-4 text-sm font-medium text-marco hover:underline">
+        <button onClick={() => setTodas(!todas)} className="mt-4 text-sm font-medium text-brand-strong hover:underline">
           {todas ? "Mostrar menos" : `Mostrar las ${obras.length} obras`}
         </button>
       )}

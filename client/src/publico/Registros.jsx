@@ -1,6 +1,7 @@
 import { SECCIONES } from "../data/secciones";
 import { urlSegura } from "../lib/url";
 
+// { tabla: sección } para encontrar rápido las etiquetas de cada campo
 const POR_TABLA = Object.fromEntries(SECCIONES.map((s) => [s.k, s]));
 
 // Campo que se muestra como título de cada registro
@@ -29,6 +30,7 @@ export default function Registros({ tabla, filas }) {
   return (
     <ul className="space-y-3">
       {filas.map((r) => {
+        // Campos con valor, sin repetir el título; los cortos van en una línea y los textos largos debajo
         const campos = s.f.filter(([k]) => k !== tk && k !== "_cat" && k !== "evidencia_url" && r[k]);
         const cortos = campos.filter(([, , t]) => t !== "area");
         const largos = campos.filter(([, , t]) => t === "area");
@@ -46,7 +48,7 @@ export default function Registros({ tabla, filas }) {
             )}
             {largos.map(([k]) => <p key={k} className="mt-1 text-sm text-slate-700">{r[k]}</p>)}
             {urlSegura(r.evidencia_url) && (
-              <a href={urlSegura(r.evidencia_url)} target="_blank" rel="noreferrer" className="text-sm font-medium text-marco hover:underline">
+              <a href={urlSegura(r.evidencia_url)} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand-strong hover:underline">
                 Ver evidencia
               </a>
             )}

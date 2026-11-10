@@ -42,7 +42,7 @@ export default function FichaInvestigador({ inv, onEditar, onEliminar }) {
           <a href={`/perfil/${inv.id}`} target="_blank" rel="noreferrer" className={btnOutline}>
             <Icono n="externo" /> Ver perfil público
           </a>
-          <button onClick={onEliminar} className={btnDanger}><Icono n="borrar" /> Eliminar</button>
+          {onEliminar && <button onClick={onEliminar} className={btnDanger}><Icono n="borrar" /> Eliminar</button>}
         </div>
       </div>
     </section>

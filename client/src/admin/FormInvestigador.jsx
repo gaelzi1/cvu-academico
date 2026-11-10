@@ -6,6 +6,8 @@ import Etiqueta from "../components/Etiqueta";
 /* ---------- Alta / edición de investigador ---------- */
 const NIVELES_SNII = ["Candidato/a", "Nivel I", "Nivel II", "Nivel III", "Emérito/a"];
 
+// inicial: investigador a editar (null = alta). onCancel = null oculta "Cancelar"
+// (pasa cuando aún no hay ningún investigador y el formulario es obligatorio)
 export default function FormInvestigador({ inicial, onSave, onCancel }) {
   const editando = Boolean(inicial);
   const [v, setV] = useState({
@@ -23,6 +25,7 @@ export default function FormInvestigador({ inicial, onSave, onCancel }) {
   const [error, setError] = useState("");
   const set = (k) => (e) => { setError(""); setV({ ...v, [k]: e.target.value }); };
 
+  // Campos de texto: [clave, etiqueta, tipo de input]
   const texto = [
     ["nombre", "Nombre", "text"],
     ["apellido_paterno", "Apellido paterno", "text"],
@@ -34,6 +37,7 @@ export default function FormInvestigador({ inicial, onSave, onCancel }) {
     ["foto_url", "URL de la foto (opcional)", "text"],
   ];
 
+  // Se valida el ORCID antes de enviar para dar un mensaje inmediato; se manda ya normalizado
   const guardar = async () => {
     const orcid = normalizarOrcid(v.orcid);
     if (!orcid || !orcidValido(orcid))

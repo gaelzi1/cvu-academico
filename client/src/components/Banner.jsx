@@ -51,6 +51,7 @@ const MENU = [
   },
 ];
 
+// Colores institucionales del banner (los mismos que brand y brand-hover de index.css)
 const TURQUESA = "#00B0AD";
 const GRIS = "#D6D6D6";
 
@@ -66,6 +67,7 @@ function useEscritorio(query = "(min-width: 1280px)") {
   return ok;
 }
 
+// Flecha de los submenús; gira 180° cuando está abierto
 function Chevron({ abierto }) {
   return (
     <svg viewBox="0 0 20 20" className={`h-4 w-4 shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} fill="none"
@@ -85,10 +87,10 @@ export default function Banner({ logo, sinSesion = false }) {
   const [movil, setMovil] = useState(false); // menú hamburguesa abierto
   const escritorio = useEscritorio();
   const ref = useRef(null);
-  const [admin, setAdmin] = useState(false); // con sesión activa el botón lleva directo a la administración
+  const [conSesion, setConSesion] = useState(false); // con sesión activa el botón lleva directo a la administración
 
   useEffect(() => {
-    if (!sinSesion) api.sesion().then((r) => setAdmin(r.admin)).catch(() => {});
+    if (!sinSesion) api.sesion().then((r) => setConSesion(Boolean(r.usuario))).catch(() => {});
   }, [sinSesion]);
 
   // Cerrar con clic fuera o con Escape
@@ -103,6 +105,7 @@ export default function Banner({ logo, sinSesion = false }) {
     };
   }, []);
 
+  // En escritorio el clic solo abre (el hover ya controla el cierre); en móvil abre/cierra como acordeón
   const alClic = (i) => setAbierto(escritorio ? i : abierto === i ? null : i);
 
   return (
@@ -121,7 +124,7 @@ export default function Banner({ logo, sinSesion = false }) {
               style={{ backgroundColor: TURQUESA }}
               className="rounded-lg px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
             >
-              {admin ? "Administración" : "Iniciar sesión"}
+              {conSesion ? "Administración" : "Iniciar sesión"}
             </a>
           )}
         </div>

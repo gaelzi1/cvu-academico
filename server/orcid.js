@@ -16,9 +16,23 @@ export function orcidValido(id) {
   return d[15] === (r === 10 ? "X" : String(r));
 }
 
+// ORCID envuelve muchos campos como { value: "..." }; esto saca el valor o null
 const v = (x) => x?.value ?? null;
+
+// Las URLs de las obras las escribe el investigador en ORCID: solo se aceptan http(s)
+// para que un "javascript:..." no termine en un href del perfil público
+const urlHttp = (u) => {
+  try {
+    return ["http:", "https:"].includes(new URL(u).protocol) ? u : null;
+  } catch {
+    return null;
+  }
+};
+// Fecha parcial de ORCID -> "2020", "2020-05" o "2020-05-31" (según lo que haya capturado la persona)
 const fecha = (f) => [v(f?.year), v(f?.month), v(f?.day)].filter(Boolean).join("-") || null;
 
+// Aplana los grupos de empleos o estudios de ORCID en una lista simple.
+// clave: "employment-summary" o "education-summary"
 function resumirAfiliaciones(bloque, clave) {
   return (bloque?.["affiliation-group"] ?? [])
     .flatMap((g) => g.summaries ?? [])
@@ -39,13 +53,15 @@ export function resumirRegistro(r) {
   const act = r["activities-summary"] ?? {};
   const nombre = [v(p.name?.["given-names"]), v(p.name?.["family-name"])].filter(Boolean).join(" ") || null;
 
+  // Cada grupo junta versiones de la misma obra (de distintas fuentes); se usa la primera.
+  // Si tiene DOI, el enlace apunta a doi.org; si no, a la URL que capturó el investigador.
   const obras = (act.works?.group ?? [])
     .map((g) => {
       const w = g["work-summary"]?.[0];
       if (!w) return null;
       const ids = g["external-ids"]?.["external-id"] ?? w["external-ids"]?.["external-id"] ?? [];
       const doi = ids.find((e) => e["external-id-type"] === "doi")?.["external-id-value"] ?? null;
-      const url = doi ? `https://doi.org/${doi}` : v(w.url) ?? null;
+      const url = doi ? `https://doi.org/${encodeURI(doi)}` : urlHttp(v(w.url));
       return {
         titulo: v(w.title?.title),
         tipo: w.type ?? null,
@@ -55,7 +71,8 @@ export function resumirRegistro(r) {
         url,
       };
     })
-    .filter((o) => o?.titulo)
+    .filter((o) => o?.titulo) // descarta obras sin título
+    // más recientes primero; las que no tienen año van al final
     .sort((a, b) => Number(b.anio ?? 0) - Number(a.anio ?? 0));
 
   return {
