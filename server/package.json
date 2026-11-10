@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "node --watch index.js"
+    "dev": "node --watch index.js",
+    "crear-admin": "node crear-admin.js"
   },
   "dependencies": {
     "cvu-academico": "file:..",

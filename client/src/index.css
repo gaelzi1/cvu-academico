@@ -1,7 +1,9 @@
 
 @import "tailwindcss";
 
-/* Paleta de la aplicación: úsela como bg-brand, text-marco, hover:bg-brand-hover, etc. */
+/* Paleta de la aplicación: úsela como bg-brand, border-marco, hover:bg-brand-hover, etc.
+   Para TEXTO sobre fondo claro use text-brand-strong o text-slate-500: marco (#bbb) y
+   brand (#00B0AD) no tienen contraste suficiente para leerse (WCAG AA pide 4.5:1). */
 @theme {
   --color-brand: #00B0AD;        /* botones */
   --color-brand-hover: #D6D6D6;  /* hover */
@@ -9,4 +11,12 @@
   /* Turquesa oscuro para fondos con texto blanco (contraste AA; el #00B0AD no lo cumple) */
   --color-brand-strong: #007A78;
   --color-brand-strong-hover: #005654;
+}
+/* Tipografía única de todo el proyecto: cámbiela aquí y se aplica en todas las páginas */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
 }

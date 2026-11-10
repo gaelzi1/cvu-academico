@@ -2,6 +2,7 @@ import { useState } from "react";
 import { inputCls, btnPrimary } from "../components/ui";
 
 /* ---------- Inicio de sesión de la administración ---------- */
+// Icono de ojo para mostrar/ocultar la contraseña (tachado = la contraseña se está viendo)
 function Ojo({ tachado }) {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -13,10 +14,12 @@ function Ojo({ tachado }) {
   );
 }
 
+// onLogin(correo, password): lo pasa AdminApp; si falla, lanza el error que se muestra aquí
 export default function Login({ onLogin }) {
+  const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
-  const [ver, setVer] = useState(false);
-  const [mayusculas, setMayusculas] = useState(false);
+  const [ver, setVer] = useState(false); // contraseña visible
+  const [mayusculas, setMayusculas] = useState(false); // Bloq Mayús activado
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -24,8 +27,9 @@ export default function Login({ onLogin }) {
     e.preventDefault();
     setEnviando(true);
     try {
-      await onLogin(password);
+      await onLogin(correo, password);
     } catch (err) {
+      // Si entra bien, este componente desaparece; solo se reactiva el botón si hubo error
       setError(err.message);
       setPassword("");
       setEnviando(false);
@@ -52,10 +56,15 @@ export default function Login({ onLogin }) {
           <p className="mt-1 text-sm text-slate-500">Administración del CVU Académico</p>
         </div>
 
+        <label htmlFor="correo" className="mb-1 block text-sm font-medium text-slate-700">Correo</label>
+        <input id="correo" name="correo" type="email" autoComplete="username" autoFocus required value={correo}
+          aria-invalid={Boolean(error)} className={`${inputCls} mb-4 ${error ? "border-red-400" : ""}`}
+          onChange={(e) => { setError(""); setCorreo(e.target.value); }} />
+
         <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
         <div className="relative">
           <input id="password" name="password" type={ver ? "text" : "password"} autoComplete="current-password"
-            autoFocus required value={password} aria-invalid={Boolean(error)} aria-describedby="login-ayuda"
+            required value={password} aria-invalid={Boolean(error)} aria-describedby="login-ayuda"
             className={`${inputCls} pr-11 ${error ? "border-red-400" : ""}`}
             onChange={(e) => { setError(""); setPassword(e.target.value); }}
             onKeyDown={revisarMayus} onKeyUp={revisarMayus} />
@@ -74,7 +83,7 @@ export default function Login({ onLogin }) {
           ) : null}
         </div>
 
-        <button type="submit" disabled={enviando || !password} className={`mt-2 w-full font-medium ${btnPrimary}`}>
+        <button type="submit" disabled={enviando || !correo.trim() || !password} className={`mt-2 w-full font-medium ${btnPrimary}`}>
           {enviando ? "Verificando…" : "Entrar"}
         </button>
       </div>

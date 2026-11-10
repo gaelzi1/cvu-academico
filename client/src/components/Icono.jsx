@@ -12,8 +12,11 @@ const ICONOS = {
   vacio: "M4 4h12v12H4zM4 9h12M9 4v12",
   cerrar: "M5 5l10 10M15 5L5 15",
   ok: "M4 10l4 4 8-8",
+  usuarios: "M7.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM2.5 16a5 5 0 0 1 10 0M13 4.3a2.5 2.5 0 0 1 0 4.4M14.5 11.5A5 5 0 0 1 17.5 16",
+  llave: "M12.5 3a4.5 4.5 0 1 1-3.6 7.2L4 15v2h2v-1.5h1.5V14H9l1.6-1.6A4.5 4.5 0 0 1 12.5 3zM13.5 6.5h.01",
 };
 
+// n: nombre del icono en ICONOS. Es decorativo (aria-hidden): el texto del botón da el significado
 export default function Icono({ n, className = "h-4 w-4" }) {
   return (
     <svg viewBox="0 0 20 20" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.7"

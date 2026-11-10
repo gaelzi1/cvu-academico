@@ -11,6 +11,7 @@ router.get("/:id", ah(async (req, res) => {
   const id = invId(req.params.id);
   const [[investigador]] = await pool.query(`${INV_SELECT} WHERE v.id_investigador = ?`, [id]);
   if (!investigador) throw new HttpError(404, "Investigador no encontrado");
+  // Una consulta por cada tabla de tables.js, en paralelo: { tabla: filas[] }
   const secciones = {};
   await Promise.all(
     Object.entries(TABLES).map(async ([tabla, def]) => {

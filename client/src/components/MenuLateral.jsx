@@ -10,20 +10,21 @@ function Chevron({ abierto }) {
   );
 }
 
-const TODOS = [...MENU.obligatorios, ...MENU.opcionales];
+const TODOS = [...MENU.obligatorios, ...MENU.opcionales]; // menú completo, para buscar grupos
 
 /**
  * Menú lateral con grupos desplegables.
  * - activo: id de la página activa
  * - onSelect(id): se llama al elegir una página
- * - contar(hoja): número de registros de una página
+ * - contar(hoja): número de registros de una página (null = no mostrar número)
  * - ocultarPendientes: oculta las páginas sin tabla (para la administración)
  * - ocultarVacios: las páginas OPCIONALES sin registros no se muestran (para el perfil público)
  * - publico: perfil público (muestra la página ORCID; en el editor se oculta)
  * - encabezados: muestra los títulos "Obligatorios" / "Opcionales" (false en el perfil público)
  */
 export default function MenuLateral({ activo, onSelect, contar, ocultarPendientes = false, ocultarVacios = false, publico = false, encabezados = true }) {
-  const [abiertos, setAbiertos] = useState({});
+  const [abiertos, setAbiertos] = useState({}); // { idGrupo: true/false } que el usuario abrió o cerró
+  // Grupo que contiene la página activa: se muestra abierto mientras el usuario no lo cierre
   const padreActivo = TODOS.find((i) => i.hijos?.some((h) => h.id === activo))?.id;
   const estaAbierto = (id) => abiertos[id] ?? padreActivo === id;
 
@@ -38,6 +39,7 @@ export default function MenuLateral({ activo, onSelect, contar, ocultarPendiente
     if (abrir && padreActivo !== grupo.id) onSelect(hijos[0].id); // abre y muestra la primera página visible
   };
 
+  // Botón de una página. Hoja y Grupo son funciones que devuelven JSX (se llaman, no se usan como <Hoja />)
   const Hoja = (h, hijo = false) => (
     <button key={h.id} onClick={() => onSelect(h.id)}
       className={`flex w-full items-center justify-between gap-2 rounded-lg py-1.5 pr-3 text-left ${
@@ -51,10 +53,12 @@ export default function MenuLateral({ activo, onSelect, contar, ocultarPendiente
       }`}
       aria-current={h.id === activo ? "page" : undefined}>
       <span>{h.t}</span>
-      {!h.pendiente && !h.soloPerfil && <span className="text-xs opacity-60">{contar(h)}</span>}
+      {/* contar() devuelve null cuando aún no hay número (p. ej. ORCID consultándose) */}
+      {!h.pendiente && contar(h) != null && <span className="text-xs opacity-60">{contar(h)}</span>}
     </button>
   );
 
+  // Grupo desplegable (Evaluaciones, Divulgación) con el total de registros de sus páginas
   const Grupo = (g, hijos) => {
     const abierto = estaAbierto(g.id);
     const total = hijos.reduce((n, h) => n + contar(h), 0);

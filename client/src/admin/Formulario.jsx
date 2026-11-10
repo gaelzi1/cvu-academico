@@ -5,6 +5,8 @@ import Icono from "../components/Icono";
 import Etiqueta from "../components/Etiqueta";
 
 /* ---------- Campo genérico ---------- */
+// Dibuja el control adecuado según el tipo declarado en data/secciones.js
+// (texto, área, lista fija, catálogo de divulgación, año, fecha o país)
 function Campo({ campo, valores, onChange, catalogo }) {
   const [k, etiqueta, tipo, opciones, opcional] = campo;
   const common = {
@@ -20,6 +22,7 @@ function Campo({ campo, valores, onChange, catalogo }) {
     control = <select {...common}>{opciones.map((o) => <option key={o}>{o}</option>)}</select>;
   else if (tipo === "cat")
     control = <select {...common}>{Object.keys(catalogo).map((o) => <option key={o}>{o}</option>)}</select>;
+  // Los tipos dependen de la categoría elegida en el campo _cat
   else if (tipo === "tipo")
     control = <select {...common}>{(catalogo[valores._cat] || []).map((o) => <option key={o}>{o}</option>)}</select>;
   else if (tipo === "year")
@@ -46,6 +49,7 @@ function Campo({ campo, valores, onChange, catalogo }) {
   );
 }
 
+// Valores de un registro nuevo: listas en su primera opción, lo demás vacío.
 // cat: categoría fija de Divulgación (cuando la página es de una sola categoría)
 const valoresIniciales = (seccion, catalogo, cat) => {
   const primeraCat = cat ?? Object.keys(catalogo)[0];
@@ -77,20 +81,23 @@ export default function Formulario({ seccion, catalogo, cat, inicial, onSave, on
   const [guardando, setGuardando] = useState(false);
   const ref = useRef(null);
 
-  // Al abrir un registro para editar, lleva la vista al formulario
+  // El formulario sustituye a la tabla: al aparecer, lleva la vista a su inicio
   useEffect(() => {
-    if (editando) ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [editando]);
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
   const cambiar = (k, v) => {
     setError("");
     setValores((prev) => {
       const nuevo = { ...prev, [k]: v };
+      // Al cambiar de categoría, el tipo anterior ya no es válido: se elige el primero de la nueva
       if (k === "_cat") nuevo.id_tipo = catalogo[v]?.[0] ?? "";
       return nuevo;
     });
   };
 
+  // Validación rápida en el navegador (obligatorios y rangos de años/fechas);
+  // el servidor y la BD vuelven a validar
   const guardar = async () => {
     const r = {};
     for (const [k, etiqueta, , , opcional] of seccion.f) {
@@ -105,20 +112,19 @@ export default function Formulario({ seccion, catalogo, cat, inicial, onSave, on
     if (cat) r._cat = cat;
     setGuardando(true);
     try {
-      await onSave(r);
-      if (!editando) setValores(valoresIniciales(seccion, catalogo, cat));
+      await onSave(r); // al guardar, la administración cierra el formulario
     } catch (e) {
       setError(e.message);
-    } finally {
       setGuardando(false);
     }
   };
 
+  // Categoría sin tipos en la BD (p. ej. "Eventos de comunicación"): no se puede guardar nada
   const sinTipos = cat && !catalogo[cat]?.length;
 
   return (
     <section ref={ref}
-      className={`${tarjeta} mb-6 scroll-mt-4 ${editando ? "border-brand-strong ring-2 ring-brand/30" : ""}`}>
+      className={`${tarjeta} scroll-mt-40 ${editando ? "border-brand-strong ring-2 ring-brand/30" : ""}`}>
       <div className={`flex items-center justify-between gap-3 border-b px-5 py-3 ${editando ? "border-brand/30 bg-brand/5" : "border-slate-100"}`}>
         <h3 className="text-sm font-semibold text-slate-900">
           {editando ? "Editar registro" : "Agregar registro"}
@@ -146,7 +152,7 @@ export default function Formulario({ seccion, catalogo, cat, inicial, onSave, on
             {!editando && <Icono n="mas" />}
             {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Agregar registro"}
           </button>
-          {editando && <button onClick={onCancel} disabled={guardando} className={btnOutline}>Cancelar</button>}
+          <button onClick={onCancel} disabled={guardando} className={btnOutline}>Cancelar</button>
         </div>
       </div>
     </section>

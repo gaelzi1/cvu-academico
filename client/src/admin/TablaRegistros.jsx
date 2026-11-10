@@ -2,8 +2,9 @@ import { btnGhostFila, btnDangerFila, tarjeta } from "../components/ui";
 import Icono from "../components/Icono";
 
 /* ---------- Tabla de registros ---------- */
-// editandoId: resalta la fila que se está editando en el formulario
-export default function TablaRegistros({ seccion, filas, cargando, editandoId, onEdit, onDelete }) {
+export default function TablaRegistros({ seccion, filas, cargando, onEdit, onDelete }) {
+  // Columnas de la tabla: hasta 5 campos cortos (los textos largos y la URL de evidencia
+  // solo se ven al editar, para que la tabla no se desborde)
   const visibles = seccion.f.filter(([k, , t]) => t !== "area" && k !== "evidencia_url").slice(0, 5);
 
   return (
@@ -22,7 +23,7 @@ export default function TablaRegistros({ seccion, filas, cargando, editandoId, o
             <Icono n="vacio" className="h-5 w-5" />
           </div>
           <p className="text-sm font-medium text-slate-700">Aún no hay registros en esta sección</p>
-          <p className="mt-1 text-sm text-slate-500">Use el formulario de arriba para agregar el primero.</p>
+          <p className="mt-1 text-sm text-slate-500">Use el botón «Agregar registro» para agregar el primero.</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -35,7 +36,7 @@ export default function TablaRegistros({ seccion, filas, cargando, editandoId, o
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filas.map((r) => (
-                <tr key={r.id} className={`align-top ${r.id === editandoId ? "bg-brand/10" : "hover:bg-slate-50"}`}>
+                <tr key={r.id} className="align-top hover:bg-slate-50">
                   {visibles.map(([k]) => <td key={k} className="px-5 py-3 text-slate-700">{r[k] ?? "—"}</td>)}
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     <button onClick={() => onEdit(r)} className={btnGhostFila}>

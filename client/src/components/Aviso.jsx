@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import Icono from "./Icono";
 
 /* ---------- Aviso temporal (confirmación de acciones) ---------- */
+// Se muestra mientras `texto` no esté vacío y se cierra solo a los 3.5 s.
+// onCerrar debe ser estable (useCallback) para que el temporizador no se reinicie en cada render.
 export default function Aviso({ texto, onCerrar }) {
   useEffect(() => {
     if (!texto) return;

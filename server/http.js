@@ -1,5 +1,7 @@
 // Utilidades HTTP compartidas por todas las rutas
 
+// Error con código HTTP: lanzarlo en cualquier ruta hace que el cliente reciba
+// { error: mensaje } con ese estado (ver manejarErrores)
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -29,12 +31,34 @@ export function urlSegura(v, campo) {
   return v;
 }
 
-// Manejador final: errores propios con su estado; errores de MySQL traducidos a mensajes legibles
+// Errores de MySQL causados por los datos enviados -> mensaje legible (respuesta 400).
+// El sqlMessage original no se envía al cliente porque revela tablas y columnas.
+const ERRORES_MYSQL = {
+  ER_DATA_TOO_LONG: "Uno de los textos es demasiado largo",
+  ER_CHECK_CONSTRAINT_VIOLATED: "El año o la fecha de fin no puede ser anterior al de inicio",
+  WARN_DATA_TRUNCATED: "Uno de los valores no es válido para ese campo",
+  ER_TRUNCATED_WRONG_VALUE: "Uno de los valores (fecha o número) no tiene un formato válido",
+  ER_TRUNCATED_WRONG_VALUE_FOR_FIELD: "Uno de los valores (fecha o número) no tiene un formato válido",
+  ER_WARN_DATA_OUT_OF_RANGE: "Un número o año está fuera del rango permitido",
+  ER_BAD_NULL_ERROR: "Falta un dato obligatorio",
+  ER_NO_REFERENCED_ROW_2: "Uno de los datos hace referencia a algo que no existe",
+};
+
+function mensajeDuplicado(sqlMessage = "") {
+  if (/orcid/i.test(sqlMessage)) return "Ese ORCID iD ya está registrado en otro investigador";
+  if (/correo/i.test(sqlMessage)) return "Ese correo ya está registrado";
+  return "Ya existe un registro con esos datos";
+}
+
+// Manejador final: errores propios con su estado; errores de MySQL traducidos a mensajes legibles.
+// Cualquier otro error se registra completo en la consola y el cliente solo recibe un mensaje genérico.
 export function manejarErrores(err, _req, res, _next) {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  // Errores de express.json (JSON mal formado, cuerpo demasiado grande): son del cliente
+  if (err.expose && err.status >= 400 && err.status < 500)
+    return res.status(err.status).json({ error: "La petición no es válida" });
   console.error(err);
-  const msg = err.code === "ER_DUP_ENTRY"
-    ? (/orcid/i.test(err.sqlMessage ?? "") ? "Ese ORCID iD ya está registrado en otro investigador" : "Ya existe un registro con esos datos")
-    : err.sqlMessage || "Error interno del servidor";
-  res.status(err.sqlMessage ? 400 : 500).json({ error: err.sqlMessage ? msg : `${msg}: ${err.message}` });
+  if (err.code === "ER_DUP_ENTRY") return res.status(400).json({ error: mensajeDuplicado(err.sqlMessage) });
+  if (ERRORES_MYSQL[err.code]) return res.status(400).json({ error: ERRORES_MYSQL[err.code] });
+  res.status(500).json({ error: "Error interno del servidor. Intente de nuevo más tarde." });
 }
