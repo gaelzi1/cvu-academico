@@ -186,6 +186,7 @@ en la misma terminal. Si la API muestra un error y se detiene, revise la [secci�
 | `PORT` | No | `3001` | Puerto de la API. Si lo cambia, actualice también `client/vite.config.js` |
 | `SESSION_SECRET` | **Sí** | — | Clave para firmar la cookie de sesión. **Mínimo 32 caracteres**, aleatoria |
 | `NODE_ENV` | No | — | Póngalo en `production` al publicar con HTTPS (marca la cookie como `Secure`) |
+| `TRUST_PROXY` | No | `loopback` | Proxies de confianza para conocer la IP real del cliente (la usa el límite de intentos de login). `loopback` sirve para el proxy de Vite o un Nginx en el mismo equipo; si el proxy está en otro equipo, ponga su IP/subred o el número de saltos (p. ej. `1`) |
 
 Si falta `SESSION_SECRET` (o tiene menos de 32 caracteres), **el servidor no arranca**
 a propósito, para no quedar publicado sin protección.
@@ -256,8 +257,7 @@ cvu-academico/
 │       │   ├── Directorio.jsx       Lista de investigadores con buscador
 │       │   ├── PerfilInvestigador.jsx  Perfil completo con menú de secciones
 │       │   ├── Registros.jsx        Lista de registros de una sección (solo lectura)
-│       │   ├── OrcidPanel.jsx       Publicaciones traídas de ORCID
-│       │   └── estilos.js           Tipografía serif de títulos
+│       │   └── OrcidPanel.jsx       Publicaciones traídas de ORCID
 │       ├── components/          Piezas usadas por ambas partes
 │       │   ├── Banner.jsx           Encabezado con logo, menú institucional y botón de sesión
 │       │   ├── MenuLateral.jsx      Menú de secciones (con grupos desplegables)
@@ -482,9 +482,14 @@ Todos los errores tienen la forma `{ "error": "mensaje para mostrar al usuario" 
   (norma ISO 7064 MOD 11-2). Se puede pegar el iD o la URL completa (`https://orcid.org/0000-...`).
 - **Existencia**: al guardar un investigador, el servidor consulta ORCID. Si responde que el iD no existe,
   rechaza el guardado; si ORCID no responde (sin internet), **permite guardar** igualmente.
-- **Publicaciones**: en el perfil público, la página *Producción académica* llama a `GET /api/orcid/:id`.
+- **Publicaciones**: al abrir un perfil público, `PerfilInvestigador.jsx` llama a `GET /api/orcid/:id`.
   El servidor descarga el registro público y lo resume (`server/orcid.js`): título, tipo, año, revista y DOI.
   Las respuestas se guardan en **caché una hora** en memoria para no consultar ORCID en cada visita.
+- **Conteo en el menú**: como la consulta se hace al abrir el perfil, *Producción académica* muestra en el menú
+  lateral cuántas obras hay, igual que las demás secciones. Mientras ORCID responde, si falla o si no hay ORCID iD,
+  se muestra sin número. Las obras ya consultadas se pasan a `OrcidPanel.jsx`, así que no se vuelve a pedir.
+- **Tipos de obra**: ORCID los manda como `journal-article`, `book-chapter`, etc. `OrcidPanel.jsx` los traduce
+  con la lista `TIPOS` ("Artículo", "Capítulo de libro"…); los que no estén en la lista se muestran con espacios.
 - Solo se ve lo que el investigador tenga **público** en su perfil de ORCID.
 
 ---
