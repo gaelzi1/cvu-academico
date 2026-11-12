@@ -9,8 +9,8 @@ Tiene dos partes:
 
 | Parte | Dirección | Quién la usa | Qué permite |
 |---|---|---|---|
-| **Sitio público** | `/` y `/perfil/:id` | Cualquier visitante | Ver el directorio de investigadores y el perfil completo de cada uno. Solo lectura. |
-| **Administración** | `/admin` | Personas con cuenta (correo y contraseña) | **Admin**: crear, editar y eliminar investigadores, sus registros y las cuentas. **Investigador**: editar solo su propio CVU. |
+| **Sitio público** | `/`, `/perfil/:id` y `/perfil/:id/:seccion` | Cualquier visitante | Ver el directorio de investigadores y el perfil completo de cada uno. Solo lectura. |
+| **Administración** | `/admin/investigadores/:id/:seccion`, `/admin/cuentas`, `/admin/contrasena` | Personas con cuenta (correo y contraseña) | **Admin**: crear, editar y eliminar investigadores, sus registros y las cuentas. **Investigador**: editar solo su propio CVU. |
 
 ---
 

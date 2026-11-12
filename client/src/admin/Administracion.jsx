@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { coincide, navegar, useRuta } from "../lib/ruta";
+import Enlace from "../components/Enlace";
 import { SECCIONES } from "../data/secciones";
 import { HOJAS, filasDe } from "../data/menu";
 import { inputCls, btnPrimary, btnGhost, tarjeta } from "../components/ui";
@@ -15,14 +17,29 @@ import CambiarPassword from "./CambiarPassword";
 
 /* Panel de administración: elegir investigador, editar sus datos y los registros de cada sección.
    Perfil admin: todos los investigadores y la gestión de cuentas.
-   Perfil investigador: solo su propio CVU (el servidor también lo impide). */
+   Perfil investigador: solo su propio CVU (el servidor también lo impide).
+   Rutas:
+     /admin/investigadores/:id/:seccion  CVU de un investigador, en una página del menú
+     /admin/cuentas                      gestión de cuentas (solo admin)
+     /admin/contrasena                   cambio de la propia contraseña
+     /admin (o cualquier ruta inválida)  se corrige al primer investigador */
+
+// Páginas del menú que existen en la administración
+const HOJAS_ADMIN = HOJAS.filter((h) => !h.soloPerfil && !h.pendiente);
+const SECCION_INICIAL = HOJAS_ADMIN[0].id;
+const rutaCvu = (id, seccion = SECCION_INICIAL) => `/admin/investigadores/${id}/${seccion}`;
+
 export default function Administracion({ usuario, onUsuario, onLogout }) {
   const esAdmin = usuario.rol === "admin";
-  const [vista, setVista] = useState("cvu"); // "cvu" | "usuarios" | "password"
+  const ruta = useRuta();
+  const pCvu = coincide("/admin/investigadores/:id/:seccion?", ruta);
+  const vista = coincide("/admin/cuentas", ruta) && esAdmin ? "usuarios" : coincide("/admin/contrasena", ruta) ? "password" : "cvu";
   const [investigadores, setInvestigadores] = useState(null); // null = cargando
-  const [idInv, setIdInv] = useState(null);
+  // Investigador de la URL; solo se usa si está en la lista que puede ver este usuario
+  const idUrl = pCvu && /^\d+$/.test(pCvu.id) ? Number(pCvu.id) : null;
+  const idInv = investigadores?.some((i) => i.id === idUrl) ? idUrl : null;
   const [catalogo, setCatalogo] = useState(null);
-  const [actual, setActual] = useState("proyectos"); // id de la página del menú
+  const actual = HOJAS_ADMIN.some((h) => h.id === pCvu?.seccion) ? pCvu.seccion : SECCION_INICIAL; // página del menú
   const [datos, setDatos] = useState({}); // { tabla: filas[] } del investigador elegido
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +51,7 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
 
   // hoja = página del menú elegida; seccion = sus campos (data/secciones.js) con el título ajustado
   const hoja = HOJAS.find((h) => h.id === actual);
-  const seccion = useMemo(() => {
+  const seccion = useMemo(() => { 
     const base = SECCIONES.find((s) => s.k === hoja.tabla);
     return {
       ...base,
@@ -45,13 +62,24 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
   const filas = filasDe(hoja, datos);
 
   // Recarga la lista de investigadores. El perfil investigador solo ve el suyo.
-  // seleccionar: id que debe quedar elegido (p. ej. el recién creado)
-  const cargarInvestigadores = useCallback(async (seleccionar) => {
+  const cargarInvestigadores = useCallback(async () => {
     const todos = await api.investigadores();
-    const lista = esAdmin ? todos : todos.filter((i) => i.id === usuario.id_investigador);
-    setInvestigadores(lista);
-    setIdInv((prev) => seleccionar ?? prev ?? lista[0]?.id ?? null);
+    setInvestigadores(esAdmin ? todos : todos.filter((i) => i.id === usuario.id_investigador));
   }, [esAdmin, usuario.id_investigador]);
+
+  // Corrige la URL cuando no apunta a algo válido: /admin, un investigador que no existe
+  // (o que este usuario no puede ver), una sección inexistente o /admin/cuentas sin ser admin
+  useEffect(() => {
+    if (!investigadores || vista !== "cvu") return;
+    const id = idInv ?? investigadores[0]?.id;
+    const destino = id ? rutaCvu(id, actual) : "/admin";
+    if (ruta !== destino) navegar(destino, { reemplazar: true });
+  }, [investigadores, vista, idInv, actual, ruta]);
+
+  // Última ruta del CVU, para volver a ella desde Cuentas o Contraseña
+  const ultimaCvu = useRef("/admin");
+  useEffect(() => { if (vista === "cvu" && idInv) ultimaCvu.current = ruta; }, [vista, idInv, ruta]);
+  const volverCvu = () => navegar(ultimaCvu.current);
 
   // Carga inicial: investigadores y catálogo de divulgación desde la BD
   useEffect(() => {
@@ -82,6 +110,7 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
   const abrirEdicion = (fila) => { setAgregando(false); setEditando(fila); };
 
   useEffect(() => { cerrarFormulario(); }, [actual, idInv]);
+  useEffect(() => { setModo(null); }, [idInv]); // p. ej. al cambiar de investigador con el botón Atrás
 
   // Alta o edición de un registro de la sección actual; después se recargan los datos.
   // Si falla, el error lo muestra el Formulario (por eso aquí no hay try/catch)
@@ -112,9 +141,8 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
       await api.eliminarInvestigador(idInv);
       setModo(null);
       setDatos({});
-      setIdInv(null); // cargarInvestigadores elegirá al primero de la lista
       setAviso("Investigador eliminado");
-      await cargarInvestigadores();
+      await cargarInvestigadores(); // ya no está en la lista: la URL se corrige al primero
     } catch (e) {
       setError(e.message);
     }
@@ -124,10 +152,11 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
   const guardarInvestigador = async (datos) => {
     if (modo === "editar") {
       await api.actualizarInvestigador(idInv, datos);
-      await cargarInvestigadores(idInv);
+      await cargarInvestigadores();
     } else {
       const { id } = await api.crearInvestigador(datos);
-      await cargarInvestigadores(id);
+      await cargarInvestigadores();
+      navegar(rutaCvu(id, actual)); // queda elegido el recién creado
     }
     setAviso(modo === "editar" ? "Datos del investigador actualizados" : "Investigador creado");
     setModo(null);
@@ -153,16 +182,16 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
             <span className="mr-2 hidden text-right text-xs leading-tight text-slate-500 md:block">
               {usuario.correo}<br />{esAdmin ? "Administrador" : "Investigador"}
             </span>
-            <a href="/" className={btnGhost}><Icono n="inicio" /> <span className="hidden sm:inline">Inicio</span></a>
+            <Enlace href="/" className={btnGhost}><Icono n="inicio" /> <span className="hidden sm:inline">Inicio</span></Enlace>
             {esAdmin && (
-              <button onClick={() => setVista(vista === "usuarios" ? "cvu" : "usuarios")}
-                aria-pressed={vista === "usuarios"} className={btnGhost}>
+              <Enlace href={vista === "usuarios" ? ultimaCvu.current : "/admin/cuentas"}
+                aria-current={vista === "usuarios" ? "page" : undefined} className={btnGhost}>
                 <Icono n="usuarios" /> <span className="hidden sm:inline">Cuentas</span>
-              </button>
+              </Enlace>
             )}
-            <button onClick={() => setVista("password")} className={btnGhost}>
+            <Enlace href="/admin/contrasena" aria-current={vista === "password" ? "page" : undefined} className={btnGhost}>
               <Icono n="llave" /> <span className="hidden sm:inline">Contraseña</span>
-            </button>
+            </Enlace>
             <button onClick={onLogout} className={btnGhost}><Icono n="salir" /> <span className="hidden sm:inline">Cerrar sesión</span></button>
           </nav>
         </div>
@@ -180,14 +209,14 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
 
         {vista === "password" && (
           <div className="py-6">
-            <CambiarPassword correo={usuario.correo} onCancel={() => setVista("cvu")}
-              onListo={(u) => { onUsuario(u); setVista("cvu"); setAviso("Contraseña actualizada"); }} />
+            <CambiarPassword correo={usuario.correo} onCancel={volverCvu}
+              onListo={(u) => { onUsuario(u); volverCvu(); setAviso("Contraseña actualizada"); }} />
           </div>
         )}
 
         {vista === "usuarios" && investigadores && (
           <Usuarios investigadores={investigadores} idUsuarioActual={usuario.id} onAviso={setAviso}
-            onVolver={() => setVista("cvu")} />
+            onVolver={volverCvu} />
         )}
 
         {vista === "cvu" && <>
@@ -197,7 +226,7 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
             <div className="flex flex-col gap-1.5">
               <label htmlFor="sel-inv" className="text-xs font-semibold uppercase tracking-wide text-slate-500">Investigador</label>
               <select id="sel-inv" className={`${inputCls} sm:w-80`} value={idInv ?? ""}
-                onChange={(e) => { setModo(null); setIdInv(Number(e.target.value)); }}>
+                onChange={(e) => navegar(rutaCvu(e.target.value, actual))}>
                 {investigadores.map((i) => <option key={i.id} value={i.id}>{i.nombre_completo}</option>)}
               </select>
             </div>
@@ -225,7 +254,7 @@ export default function Administracion({ usuario, onUsuario, onLogout }) {
         {idInv && catalogo && !modo && (
           <div className="flex flex-col gap-6 md:flex-row">
             <aside className="shrink-0 self-start md:sticky md:top-20 md:w-72">
-              <MenuLateral activo={actual} onSelect={setActual} contar={(h) => filasDe(h, datos).length} ocultarPendientes />
+              <MenuLateral activo={actual} hrefDe={(h) => rutaCvu(idInv, h)} contar={(h) => filasDe(h, datos).length} ocultarPendientes />
             </aside>
 
             <main className="min-w-0 flex-1">

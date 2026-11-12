@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { MENU } from "../data/menu";
+import { navegar } from "../lib/ruta";
+import Enlace from "./Enlace";
 
 function Chevron({ abierto }) {
   return (
@@ -15,14 +17,14 @@ const TODOS = [...MENU.obligatorios, ...MENU.opcionales]; // menú completo, par
 /**
  * Menú lateral con grupos desplegables.
  * - activo: id de la página activa
- * - onSelect(id): se llama al elegir una página
+ * - hrefDe(id): URL de una página (cada página del menú es un enlace)
  * - contar(hoja): número de registros de una página (null = no mostrar número)
  * - ocultarPendientes: oculta las páginas sin tabla (para la administración)
  * - ocultarVacios: las páginas OPCIONALES sin registros no se muestran (para el perfil público)
  * - publico: perfil público (muestra la página ORCID; en el editor se oculta)
  * - encabezados: muestra los títulos "Obligatorios" / "Opcionales" (false en el perfil público)
  */
-export default function MenuLateral({ activo, onSelect, contar, ocultarPendientes = false, ocultarVacios = false, publico = false, encabezados = true }) {
+export default function MenuLateral({ activo, hrefDe, contar, ocultarPendientes = false, ocultarVacios = false, publico = false, encabezados = true }) {
   const [abiertos, setAbiertos] = useState({}); // { idGrupo: true/false } que el usuario abrió o cerró
   // Grupo que contiene la página activa: se muestra abierto mientras el usuario no lo cierre
   const padreActivo = TODOS.find((i) => i.hijos?.some((h) => h.id === activo))?.id;
@@ -36,12 +38,12 @@ export default function MenuLateral({ activo, onSelect, contar, ocultarPendiente
   const alternar = (grupo, hijos) => {
     const abrir = !estaAbierto(grupo.id);
     setAbiertos({ ...abiertos, [grupo.id]: abrir });
-    if (abrir && padreActivo !== grupo.id) onSelect(hijos[0].id); // abre y muestra la primera página visible
+    if (abrir && padreActivo !== grupo.id) navegar(hrefDe(hijos[0].id)); // abre y muestra la primera página visible
   };
 
-  // Botón de una página. Hoja y Grupo son funciones que devuelven JSX (se llaman, no se usan como <Hoja />)
+  // Enlace de una página. Hoja y Grupo son funciones que devuelven JSX (se llaman, no se usan como <Hoja />)
   const Hoja = (h, hijo = false) => (
-    <button key={h.id} onClick={() => onSelect(h.id)}
+    <Enlace key={h.id} href={hrefDe(h.id)}
       className={`flex w-full items-center justify-between gap-2 rounded-lg py-1.5 pr-3 text-left ${
         hijo ? "pl-7 text-[13px]" : "pl-3 text-sm"
       } ${
@@ -55,7 +57,7 @@ export default function MenuLateral({ activo, onSelect, contar, ocultarPendiente
       <span>{h.t}</span>
       {/* contar() devuelve null cuando aún no hay número (p. ej. ORCID consultándose) */}
       {!h.pendiente && contar(h) != null && <span className="text-xs opacity-60">{contar(h)}</span>}
-    </button>
+    </Enlace>
   );
 
   // Grupo desplegable (Evaluaciones, Divulgación) con el total de registros de sus páginas

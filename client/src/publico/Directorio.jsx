@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { urlSegura } from "../lib/url";
+import Enlace from "../components/Enlace";
 
 /* ---------- Directorio de investigadores ---------- */
 export default function Directorio() {
@@ -28,7 +29,7 @@ export default function Directorio() {
           className="mb-4 w-full rounded-lg border border-marco bg-slate-50 px-3 py-2 text-sm" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {filtrados.map((i) => (
-            <a key={i.id} href={`/perfil/${i.id}`}
+            <Enlace key={i.id} href={`/perfil/${i.id}`}
               className="flex items-center gap-3 rounded-xl border border-marco bg-slate-50 p-3 hover:border-brand-hover hover:bg-brand-hover/15">
               <div className="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400">
                 {urlSegura(i.foto_url) ? <img src={urlSegura(i.foto_url)} alt="" className="h-full w-full object-cover" /> : i.nombre?.[0]}
@@ -38,7 +39,7 @@ export default function Directorio() {
                 <p className="truncate text-sm text-slate-500">{i.institucion || "Sin institución"}</p>
                 {i.snii && <p className="text-xs text-slate-500">SNII: {i.snii}</p>}
               </div>
-            </a>
+            </Enlace>
           ))}
         </div>
         {filtrados.length === 0 && <p className="text-sm text-slate-500">Sin resultados.</p>}
