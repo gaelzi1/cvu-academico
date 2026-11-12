@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import Enlace from "./Enlace";
 
 /* ---------------------------------------------------------------
    Menú del banner. Para agregar o cambiar opciones edite solo esta lista.
@@ -107,6 +108,8 @@ export default function Banner({ logo, sinSesion = false }) {
 
   // En escritorio el clic solo abre (el hover ya controla el cierre); en móvil abre/cierra como acordeón
   const alClic = (i) => setAbierto(escritorio ? i : abierto === i ? null : i);
+  // Al seguir un enlace (la página no se recarga) se cierran el submenú y el menú móvil
+  const cerrar = () => { setAbierto(null); setMovil(false); };
 
   return (
     <header ref={ref} className="w-full">
@@ -119,13 +122,13 @@ export default function Banner({ logo, sinSesion = false }) {
             </div>
           )}
           {!sinSesion && (
-            <a
+            <Enlace
               href="/admin"
               style={{ backgroundColor: TURQUESA }}
               className="rounded-lg px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
             >
               {conSesion ? "Administración" : "Iniciar sesión"}
-            </a>
+            </Enlace>
           )}
         </div>
       </div>
@@ -166,7 +169,7 @@ export default function Banner({ logo, sinSesion = false }) {
                       <Chevron abierto={esAbierto} />
                     </button>
                   ) : (
-                    <a href={item.href} className={estilo}>{item.t}</a>
+                    <Enlace href={item.href} onClick={cerrar} className={estilo}>{item.t}</Enlace>
                   )}
 
                   {item.sub && esAbierto && (
@@ -177,12 +180,13 @@ export default function Banner({ logo, sinSesion = false }) {
                     >
                       {item.sub.map((s) => (
                         <li key={s.t}>
-                          <a
+                          <Enlace
                             href={s.href}
+                            onClick={cerrar}
                             className="block px-5 py-3 text-sm text-slate-700 transition-colors hover:bg-[#00B0AD] hover:text-white"
                           >
                             {s.t}
-                          </a>
+                          </Enlace>
                         </li>
                       ))}
                     </ul>

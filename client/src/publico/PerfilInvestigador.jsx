@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
 import { urlSegura } from "../lib/url";
 import { HOJAS, filasDe } from "../data/menu";
+import { navegar } from "../lib/ruta";
 import MenuLateral from "../components/MenuLateral";
+import Enlace from "../components/Enlace";
 import OrcidPanel from "./OrcidPanel";
 import Registros from "./Registros";
 
@@ -26,10 +28,12 @@ function Silueta() {
   );
 }
 
-export default function PerfilInvestigador({ id }) {
+// seccion: id de la página del menú que viene en la URL (/perfil/:id/:seccion); null = resumen del perfil
+export default function PerfilInvestigador({ id, seccion }) {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
-  const [activo, setActivo] = useState(null); // id de la página del menú; null = resumen del perfil
+  const base = `/perfil/${id}`;
+  const hrefDe = (h) => `${base}/${h}`;
 
   // Obras de ORCID: se consultan al abrir el perfil para mostrar su número en el menú.
   // La API (/api/orcid) resume el registro y lo guarda en caché.
@@ -52,7 +56,12 @@ export default function PerfilInvestigador({ id }) {
   // (null mientras se consulta o si falló: el menú no muestra número)
   const contar = (h) => (h.id === "orcid" ? obras?.length ?? null : filasDe(h, datos.secciones).length);
 
-  const item = useMemo(() => HOJAS.find((h) => h.id === activo), [activo]);
+  const item = useMemo(() => HOJAS.find((h) => h.id === seccion), [seccion]);
+
+  // Sección inexistente en la URL: se corrige al resumen del perfil
+  useEffect(() => {
+    if (seccion && !item) navegar(base, { reemplazar: true });
+  }, [seccion, item, base]);
 
   if (error) return <p className="p-6 text-red-700">{error}</p>;
   if (!datos) return <p className="p-6 text-slate-500">Cargando…</p>;
@@ -63,7 +72,7 @@ export default function PerfilInvestigador({ id }) {
     <div className="min-h-screen bg-white text-slate-900">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="mb-6">
-          <a href="/perfil" className="text-sm text-brand-strong hover:underline">← Directorio</a>
+          <Enlace href="/perfil" className="text-sm text-brand-strong hover:underline">← Directorio</Enlace>
         </div>
 
         <div className="grid gap-8 md:grid-cols-[260px_1fr]">
@@ -72,7 +81,7 @@ export default function PerfilInvestigador({ id }) {
             <div className="rounded-xl border border-marco bg-slate-50 p-5">
               <p className="text-sm font-medium text-slate-500">Contacto</p>
               {/* Foto y nombre: vuelven al resumen del perfil */}
-              <button onClick={() => setActivo(null)} aria-current={!item ? "page" : undefined}
+              <Enlace href={base} aria-current={!item ? "page" : undefined}
                 title="Ver perfil"
                 className="group mt-3 flex w-full items-center gap-3 border-b border-slate-200 pb-4 text-left">
                 <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-full border border-marco transition-shadow group-hover:ring-2 group-hover:ring-brand">
@@ -83,7 +92,7 @@ export default function PerfilInvestigador({ id }) {
                   )}
                 </span>
                 <span className="text-lg font-bold leading-snug group-hover:underline">{inv.nombre_completo}</span>
-              </button>
+              </Enlace>
               <div className="mt-4 space-y-3 text-sm text-slate-600">
                 {inv.institucion && <p>{inv.institucion}</p>}
                 {inv.telefono && <p>{inv.telefono}</p>}
@@ -95,7 +104,7 @@ export default function PerfilInvestigador({ id }) {
               </div>
             </div>
 
-            <MenuLateral activo={activo} onSelect={setActivo} contar={contar}
+            <MenuLateral activo={item?.id ?? null} hrefDe={hrefDe} contar={contar}
               ocultarVacios publico encabezados={false} />
           </aside>
 

@@ -1,14 +1,20 @@
 import Banner from "../components/Banner";
+import { coincide, useRuta } from "../lib/ruta";
 import Directorio from "./Directorio";
 import PerfilInvestigador from "./PerfilInvestigador";
 
-/* ---------- Entrada pública: /perfil/:id muestra un perfil; cualquier otra ruta, el directorio ---------- */
+/* ---------- Entrada pública ----------
+   /perfil/:id           resumen del perfil
+   /perfil/:id/:seccion  una página del menú (id de data/menu.js, p. ej. /perfil/3/docencia)
+   cualquier otra ruta   directorio */
 export default function PublicoApp() {
-  const m = window.location.pathname.match(/^\/perfil\/(\d+)/);
+  const p = coincide("/perfil/:id/:seccion?", useRuta());
+  const id = p && /^\d+$/.test(p.id) ? Number(p.id) : null;
   return (
     <>
       <Banner logo={<img src="/logos/cite.png" alt="CITE" className="h-17" />} />
-      {m ? <PerfilInvestigador id={Number(m[1])} /> : <Directorio />}
+      {/* key: al pasar a otro investigador se reinicia el estado (datos, obras de ORCID) */}
+      {id ? <PerfilInvestigador key={id} id={id} seccion={p.seccion ?? null} /> : <Directorio />}
     </>
   );
 }
