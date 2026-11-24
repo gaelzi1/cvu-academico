@@ -389,12 +389,17 @@ dueño de ese CVU); las marcadas con 👑 solo un administrador.
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
 | `GET` | `/api/investigadores` | — | Lista de investigadores con `nombre_completo` e `institucion` (nombre) |
-| `POST` 👑 | `/api/investigadores` | Datos del investigador (ver abajo) | `201 { "id": n }` |
+| `POST` 👑 | `/api/investigadores` | Datos del investigador (ver abajo); con `crear_cuenta: true` crea también su cuenta | `201 { "id": n, "cuenta": null | { "correo", "password" } }` |
 | `PUT` 🔒 | `/api/investigadores/:id` | Datos del investigador | `204`, o `404` si no existe |
-| `DELETE` 👑 | `/api/investigadores/:id` | — | `204`. **Borra también todos sus registros** |
+| `DELETE` 👑 | `/api/investigadores/:id` | — | `204`. **Borra también todos sus registros** y su foto |
+| `PUT` 🔒 | `/api/investigadores/:id/foto` | La imagen (JPG, PNG o WebP, máx. 2 MB) con su `Content-Type` | `200 { "foto_url": "/api/fotos/…" }` |
+| `DELETE` 🔒 | `/api/investigadores/:id/foto` | — | `204` |
+| `GET` | `/api/fotos/:archivo` | — | La imagen subida |
 
-Datos del investigador: `nombre`, `apellido_paterno`, `correo` y `orcid` son obligatorios; `apellido_materno`,
-`telefono`, `institucion` (texto), `foto_url` (http/https), `snii` y `breve_semblanza` son opcionales.
+Datos del investigador: `nombre`, `apellido_paterno`, `correo`, `orcid` e `institucion` (texto) son obligatorios; `apellido_materno`,
+`telefono`, `snii` y `breve_semblanza` son opcionales. La foto se sube aparte
+(`PUT /api/investigadores/:id/foto`): el navegador la reduce a 600 px en JPEG (sin datos EXIF) y el servidor
+la guarda en `server/uploads/fotos/` (no se sube a git: **respalde esa carpeta junto con la base de datos**).
 
 ### Cuentas (solo admin)
 
@@ -469,7 +474,9 @@ Todos los errores tienen la forma `{ "error": "mensaje para mostrar al usuario" 
   (incluso con la contraseña correcta). El contador vive en memoria y se reinicia al reiniciar el servidor.
 - **Inyección SQL**: los valores siempre van como parámetros (`?`). Los nombres de tabla y columna solo pueden
   venir de la lista blanca `tables.js`.
-- **XSS por URLs**: `foto_url` y `evidencia_url` solo aceptan `http://` o `https://`, tanto al guardar (servidor)
+- **Fotos subidas**: el servidor reconoce el formato por los primeros bytes del archivo (no por la extensión ni
+  por lo que diga el navegador) y solo acepta JPG, PNG y WebP; se sirven con `X-Content-Type-Options: nosniff`.
+- **XSS por URLs**: `evidencia_url` solo acepta `http://` o `https://`, tanto al guardar (servidor)
   como al mostrar (cliente, `lib/url.js`). Así se evita guardar enlaces `javascript:...`.
 - **Sesión expirada en pantalla**: si una petición devuelve `401`, `lib/api.js` avisa a `AdminApp.jsx` y este
   vuelve a mostrar el login.

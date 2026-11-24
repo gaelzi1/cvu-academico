@@ -3,6 +3,12 @@
 -- Para bases creadas antes de esta versión:
 --   mysql -u root -p cvu_academico < database/migraciones/001_usuarios.sql
 -- Las bases nuevas ya la incluyen en cvu_academico.sql.
+--
+-- ¿Qué es una migración? Un archivo SQL que actualiza una base de datos
+-- que ya existe (con datos) a una versión nueva, sin borrar lo que tiene.
+-- IF NOT EXISTS: si la tabla ya existe, no hace nada (se puede correr dos veces).
+-- La explicación de cada palabra (INT, VARCHAR, FOREIGN KEY...) está al
+-- inicio de database/cvu_academico.sql.
 -- =====================================================================
 CREATE TABLE IF NOT EXISTS usuario (
   id_usuario      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

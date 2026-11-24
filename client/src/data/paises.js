@@ -1,5 +1,6 @@
 // Países que se ofrecen en los campos de tipo "pais" (data/secciones.js).
 // Se guardan por nombre: el servidor los busca o los crea en la tabla `pais`.
+// Para agregar o quitar un país, edite esta lista (el orden no importa: se ordena abajo).
 const LISTA = [
   "Afganistán","Albania","Alemania","Andorra","Angola","Antigua y Barbuda","Arabia Saudita","Argelia","Argentina","Armenia",
   "Australia","Austria","Azerbaiyán","Bahamas","Bangladés","Barbados","Baréin","Bélgica","Belice","Benín","Bielorrusia",
@@ -22,7 +23,8 @@ const LISTA = [
   "Uruguay","Uzbekistán","Vanuatu","Venezuela","Vietnam","Yemen","Yibuti","Zambia","Zimbabue",
 ];
 
-// Orden alfabético en español, con México al inicio
+// Orden alfabético en español, con México al inicio.
+// localeCompare(b, "es") compara respetando las reglas del español (acentos, ñ).
 export const PAISES = [
   "México",
   ...LISTA.filter((p) => p !== "México").sort((a, b) => a.localeCompare(b, "es")),

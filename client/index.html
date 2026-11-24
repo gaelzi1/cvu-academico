@@ -1,12 +1,22 @@
 <!doctype html>
+<!--
+  Página base del sitio. Es casi vacía a propósito: todo lo que se ve lo
+  dibuja React con JavaScript dentro de <div id="root"> (ver src/main.jsx).
+  Esto se conoce como "aplicación de una sola página" (SPA): el navegador
+  carga este archivo una vez y después React cambia el contenido sin
+  volver a pedir páginas al servidor.
+-->
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <!-- Hace que el sitio se adapte al ancho de la pantalla en celulares -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CVU Académico</title>
   </head>
   <body>
+    <!-- Aquí React monta toda la interfaz -->
     <div id="root"></div>
+    <!-- Carga el código de la aplicación (type="module" permite usar import/export) -->
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

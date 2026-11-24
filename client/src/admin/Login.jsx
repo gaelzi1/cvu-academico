@@ -1,19 +1,8 @@
 import { useState } from "react";
 import { inputCls, btnPrimary } from "../components/ui";
+import { Ojo } from "../components/CampoPassword";
 
 /* ---------- Inicio de sesión de la administración ---------- */
-// Icono de ojo para mostrar/ocultar la contraseña (tachado = la contraseña se está viendo)
-function Ojo({ tachado }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-      {tachado && <path d="M4 4l16 16" />}
-    </svg>
-  );
-}
-
 // onLogin(correo, password): lo pasa AdminApp; si falla, lanza el error que se muestra aquí
 export default function Login({ onLogin }) {
   const [correo, setCorreo] = useState("");
@@ -23,8 +12,9 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
+  // Al enviar el formulario (botón Entrar o tecla Enter)
   const entrar = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); // evita que el navegador envíe el formulario y recargue la página
     setEnviando(true);
     try {
       await onLogin(correo, password);
@@ -39,11 +29,13 @@ export default function Login({ onLogin }) {
   // Aviso de Bloq Mayús: la contraseña distingue mayúsculas
   const revisarMayus = (e) => setMayusculas(e.getModifierState?.("CapsLock") ?? false);
 
+  // <form onSubmit>: se ejecuta `entrar` al enviar. noValidate desactiva los mensajes de
+  // validación propios del navegador (los mensajes de error los muestra este componente).
   return (
     <form onSubmit={entrar} noValidate
       className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
       <div className="h-1.5 bg-brand" />
-      <div className="p-8">
+      <div className="p-6 sm:p-8">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand">
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -56,12 +48,15 @@ export default function Login({ onLogin }) {
           <p className="mt-1 text-sm text-slate-500">Administración del CVU Académico</p>
         </div>
 
+        {/* autoComplete ayuda al navegador a ofrecer el correo y la contraseña guardados.
+            aria-invalid avisa a los lectores de pantalla que el campo tiene un error. */}
         <label htmlFor="correo" className="mb-1 block text-sm font-medium text-slate-700">Correo</label>
         <input id="correo" name="correo" type="email" autoComplete="username" autoFocus required value={correo}
           aria-invalid={Boolean(error)} className={`${inputCls} mb-4 ${error ? "border-red-400" : ""}`}
           onChange={(e) => { setError(""); setCorreo(e.target.value); }} />
 
         <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">Contraseña</label>
+        {/* type="password" muestra puntos; con `ver` activo se cambia a "text" para leerla */}
         <div className="relative">
           <input id="password" name="password" type={ver ? "text" : "password"} autoComplete="current-password"
             required value={password} aria-invalid={Boolean(error)} aria-describedby="login-ayuda"
@@ -83,6 +78,7 @@ export default function Login({ onLogin }) {
           ) : null}
         </div>
 
+        {/* disabled: el botón no responde mientras se envía o si falta el correo o la contraseña */}
         <button type="submit" disabled={enviando || !correo.trim() || !password} className={`mt-2 w-full font-medium ${btnPrimary}`}>
           {enviando ? "Verificando…" : "Entrar"}
         </button>

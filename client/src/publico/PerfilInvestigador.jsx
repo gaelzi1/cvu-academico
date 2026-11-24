@@ -3,13 +3,21 @@ import { api } from "../lib/api";
 import { urlSegura } from "../lib/url";
 import { HOJAS, filasDe } from "../data/menu";
 import { navegar } from "../lib/ruta";
-import MenuLateral from "../components/MenuLateral";
+import { useTitulo } from "../lib/titulo";
+import { buscarPerfil } from "../lib/perfiles";
+import ErrorCarga from "../components/ErrorCarga";
+import MenuLateral, { paginasVisibles } from "../components/MenuLateral";
+import AnteriorSiguiente from "../components/AnteriorSiguiente";
 import Enlace from "../components/Enlace";
 import OrcidPanel from "./OrcidPanel";
 import Registros from "./Registros";
 
-/* ---------- Perfil de un investigador ---------- */
+/* ---------- Perfil de un investigador ----------
+   Página pública de un investigador. A la izquierda: contacto y menú de secciones.
+   A la derecha: el resumen del perfil o la sección elegida en el menú. */
+
 // Renglón etiqueta/valor de la ficha de resumen (dentro de un <dl>)
+// children = lo que se escribe entre <Fila> y </Fila>
 function Fila({ etiqueta, children }) {
   return (
     <div className="grid gap-1 border-b border-slate-200 py-4 last:border-0 sm:grid-cols-[170px_1fr] sm:gap-4">
@@ -28,22 +36,38 @@ function Silueta() {
   );
 }
 
-// seccion: id de la página del menú que viene en la URL (/perfil/:id/:seccion); null = resumen del perfil
-export default function PerfilInvestigador({ id, seccion }) {
-  const [datos, setDatos] = useState(null);
+// seccion: id de la página del menú que viene en la URL (/perfil/:clave/:seccion); null = resumen del perfil
+// clave: nombre del investigador en la URL (slug, p. ej. "ana-lopez-garcia"; ver lib/perfiles.js).
+//        También se acepta su número (direcciones viejas /perfil/3), que se cambia por el nombre.
+export default function PerfilInvestigador({ clave, seccion }) {
+  const [datos, setDatos] = useState(null); // { investigador, secciones }; null = cargando
   const [error, setError] = useState("");
-  const base = `/perfil/${id}`;
-  const hrefDe = (h) => `${base}/${h}`;
+  const [noExiste, setNoExiste] = useState(false); // la dirección no corresponde a ningún investigador
+  const [intento, setIntento] = useState(0); // se incrementa con "Reintentar" para volver a cargar
+  const base = `/perfil/${clave}`; // URL del resumen
+  const hrefDe = (h) => `${base}/${h}`; // URL de cada sección del menú
 
   // Obras de ORCID: se consultan al abrir el perfil para mostrar su número en el menú.
   // La API (/api/orcid) resume el registro y lo guarda en caché.
   const [obras, setObras] = useState(null); // null = consultando
   const [errorOrcid, setErrorOrcid] = useState("");
 
+  // Al abrir la página: (1) se busca qué investigador corresponde al nombre de la URL;
+  // (2) si la URL no es la correcta (número viejo, mayúsculas...), se reemplaza por la del nombre
+  // y PublicoApp vuelve a crear esta página con la clave nueva; (3) se carga el perfil completo.
   useEffect(() => {
-    api.perfil(id).then(setDatos).catch((e) => setError(e.message));
-  }, [id]);
+    setError("");
+    buscarPerfil(clave)
+      .then((r) => {
+        if (!r) return setNoExiste(true);
+        if (r.slug !== clave) return navegar(`/perfil/${r.slug}${seccion ? `/${seccion}` : ""}`, { reemplazar: true, forzar: true });
+        return api.perfil(r.inv.id).then(setDatos);
+      })
+      .catch((e) => setError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seccion solo se usa para conservarla al corregir la URL
+  }, [clave, intento]);
 
+  // Cuando ya se conoce el ORCID del investigador, se piden sus obras
   const orcid = datos?.investigador.orcid;
   useEffect(() => {
     if (!orcid) return;
@@ -56,28 +80,50 @@ export default function PerfilInvestigador({ id, seccion }) {
   // (null mientras se consulta o si falló: el menú no muestra número)
   const contar = (h) => (h.id === "orcid" ? obras?.length ?? null : filasDe(h, datos.secciones).length);
 
+  // Página del menú que pide la URL (undefined si no hay sección o no existe).
+  // useMemo guarda el resultado y solo lo recalcula cuando cambia `seccion`.
   const item = useMemo(() => HOJAS.find((h) => h.id === seccion), [seccion]);
 
   // Sección inexistente en la URL: se corrige al resumen del perfil
   useEffect(() => {
-    if (seccion && !item) navegar(base, { reemplazar: true });
+    if (seccion && !item) navegar(base, { reemplazar: true, forzar: true });
   }, [seccion, item, base]);
 
-  if (error) return <p className="p-6 text-red-700">{error}</p>;
+  // Título de la pestaña: "Sección · Nombre" o solo el nombre en el resumen
+  const nombre = datos?.investigador.nombre_completo;
+  useTitulo(nombre ? (item ? `${item.t} · ${nombre}` : nombre) : null);
+
+  if (noExiste)
+    return (
+      <main id="contenido" tabIndex={-1} className="mx-auto max-w-xl px-4 py-12 text-center focus:outline-none">
+        <p className="text-lg font-semibold text-slate-900">No encontramos este perfil</p>
+        <p className="mt-1 text-sm text-slate-600">Puede que la dirección esté mal escrita o que el nombre del investigador haya cambiado.</p>
+        <Enlace href="/perfil" className="mt-5 inline-block text-sm font-medium text-brand-strong hover:underline">← Buscar en el directorio</Enlace>
+      </main>
+    );
+  if (error)
+    return (
+      <ErrorCarga mensaje={error} onReintentar={() => setIntento(intento + 1)}>
+        <Enlace href="/perfil" className="text-sm font-medium text-brand-strong hover:underline">← Volver al directorio</Enlace>
+      </ErrorCarga>
+    );
   if (!datos) return <p className="p-6 text-slate-500">Cargando…</p>;
 
   const inv = datos.investigador;
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="mb-6">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+        <div className="mb-4 sm:mb-6">
           <Enlace href="/perfil" className="text-sm text-brand-strong hover:underline">← Directorio</Enlace>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-[260px_1fr]">
+        {/* Dos columnas desde pantallas md: 260 px a la izquierda y el resto a la derecha */}
+        <div className="grid gap-6 md:grid-cols-[260px_1fr] md:gap-8">
           {/* Columna izquierda: contacto y menú */}
-          <aside className="space-y-4 self-start md:sticky md:top-6">
+          {/* max-md:contents: en celular el <aside> "desaparece" y sus hijos quedan directo en la
+              cuadrícula, para que el botón Secciones pueda quedarse fijo arriba al bajar por la página */}
+          <aside className="space-y-4 self-start max-md:contents md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] md:overflow-y-auto">
             <div className="rounded-xl border border-marco bg-slate-50 p-5">
               <p className="text-sm font-medium text-slate-500">Contacto</p>
               {/* Foto y nombre: vuelven al resumen del perfil */}
@@ -97,6 +143,7 @@ export default function PerfilInvestigador({ id, seccion }) {
                 {inv.institucion && <p>{inv.institucion}</p>}
                 {inv.telefono && <p>{inv.telefono}</p>}
                 <p>
+                  {/* mailto: abre el programa de correo con la dirección ya escrita */}
                   <a href={`mailto:${inv.correo}`} className="break-all font-semibold text-slate-900 hover:underline">
                     {inv.correo}
                   </a>
@@ -105,27 +152,27 @@ export default function PerfilInvestigador({ id, seccion }) {
             </div>
 
             <MenuLateral activo={item?.id ?? null} hrefDe={hrefDe} contar={contar}
-              ocultarVacios publico encabezados={false} />
+              ocultarVacios publico encabezados={false} topMovil="top-2" />
           </aside>
 
           {/* Columna principal */}
-          <main className="min-w-0">
+          <main id="contenido" tabIndex={-1} className="min-w-0 focus:outline-none">
             {!item ? (
               // Sin página elegida: resumen del perfil
               <>
-                <h1 className="border-b border-slate-200 pb-4 text-4xl font-bold">
+                <h1 className="border-b border-slate-200 pb-4 text-2xl font-bold sm:text-4xl">
                   {inv.nombre_completo}
                 </h1>
 
-                <div className="mt-8 flex flex-col gap-6 sm:flex-row">
-                  <div className="h-[260px] w-[200px] shrink-0 self-center overflow-hidden rounded-xl border border-marco sm:self-start">
+                <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:flex-row">
+                  <div className="h-[208px] w-[160px] shrink-0 sm:h-[260px] sm:w-[200px] self-center overflow-hidden rounded-xl border border-marco sm:self-start">
                     {urlSegura(inv.foto_url) ? (
                       <img src={urlSegura(inv.foto_url)} alt={inv.nombre_completo} className="h-full w-full object-cover" />
                     ) : (
                       <Silueta />
                     )}
                   </div>
-                  <dl className="min-w-0 flex-1 self-start rounded-xl border border-marco bg-white px-8 py-2 shadow-sm">
+                  <dl className="min-w-0 flex-1 self-start rounded-xl border border-marco bg-white px-4 py-2 shadow-sm sm:px-8">
                     <Fila etiqueta="Institución">{inv.institucion || "—"}</Fila>
                     <Fila etiqueta="SNII">{inv.snii || "Sin nivel"}</Fila>
                     {inv.orcid && (
@@ -142,7 +189,7 @@ export default function PerfilInvestigador({ id, seccion }) {
               // Página elegida: solo se muestra esa hoja
               <section>
                 {item.padre && <p className="mb-1 text-sm font-medium text-slate-500">{item.padre}</p>}
-                <h2 className="mb-4 border-b border-slate-200 pb-2 text-2xl font-bold">{item.t}</h2>
+                <h2 className="mb-4 border-b border-slate-200 pb-2 text-xl font-bold sm:text-2xl">{item.t}</h2>
                 {item.id === "orcid" ? (
                   <OrcidPanel orcid={inv.orcid} obras={obras} error={errorOrcid} />
                 ) : item.pendiente ? (
@@ -152,6 +199,9 @@ export default function PerfilInvestigador({ id, seccion }) {
                 )}
               </section>
             )}
+            {/* Anterior / Siguiente sección (en el resumen solo "Siguiente": la primera sección) */}
+            <AnteriorSiguiente activo={item?.id ?? null} hrefDe={hrefDe}
+              paginas={paginasVisibles({ contar, ocultarVacios: true, publico: true })} />
           </main>
         </div>
       </div>

@@ -1,5 +1,19 @@
-/* Secciones del CVU. Cada campo: [columna, etiqueta, tipo, opciones, opcional]
+/* Secciones del CVU: describen los FORMULARIOS de la administración (qué campos tiene cada
+   sección y de qué tipo es cada uno). El componente admin/Formulario.jsx lee esta lista y
+   dibuja el formulario; así no hay que programar un formulario a mano por cada sección.
+
+   Cada sección: { k: tabla de la BD (ver server/tables.js), t: título, f: lista de campos }
+   Cada campo: [columna, etiqueta, tipo, opciones, opcional]
+     - columna:  nombre de la columna en la tabla
+     - etiqueta: texto que ve el usuario
+     - tipo:     cómo se captura (ver abajo)
+     - opciones: solo para "sel": lista de valores permitidos (null en los demás)
+     - opcional: true si se puede dejar vacío
    Tipos: text | area | year | date | sel | inst | pais | cat | tipo
+     text = una línea de texto     area = texto largo (varias líneas)
+     year = año                    date = fecha completa
+     sel  = lista desplegable      inst = institución (con sugerencias)
+     pais = país (con sugerencias de data/paises.js)
    (cat y tipo se llenan con el catálogo de divulgación leído de la BD) */
 export const SECCIONES = [
   { k: "proyecto_investigacion", t: "Proyectos de investigación", f: [

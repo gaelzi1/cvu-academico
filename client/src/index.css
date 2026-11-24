@@ -1,9 +1,25 @@
+/* =====================================================================
+   ESTILOS GLOBALES
+   ---------------------------------------------------------------------
+   CSS es el lenguaje que define cómo se ven las cosas (colores, tamaños,
+   márgenes). Este proyecto usa Tailwind CSS: en lugar de escribir CSS a
+   mano, a cada elemento se le ponen "clases" cortas en su atributo
+   className, por ejemplo:
+       className="rounded-lg bg-brand px-4 py-2 text-white"
+       rounded-lg = esquinas redondeadas   bg-brand = color de fondo "brand"
+       px-4 / py-2 = relleno horizontal / vertical   text-white = texto blanco
+   Tailwind lee los componentes y genera el CSS de las clases usadas.
+   Prefijos útiles: hover: (al pasar el ratón), sm:/md: (desde cierto
+   ancho de pantalla), focus: (cuando el campo está seleccionado).
+   ===================================================================== */
 
 @import "tailwindcss";
 
 /* Paleta de la aplicación: úsela como bg-brand, border-marco, hover:bg-brand-hover, etc.
    Para TEXTO sobre fondo claro use text-brand-strong o text-slate-500: marco (#bbb) y
-   brand (#00B0AD) no tienen contraste suficiente para leerse (WCAG AA pide 4.5:1). */
+   brand (#00B0AD) no tienen contraste suficiente para leerse (WCAG AA pide 4.5:1).
+   (Cada --color-NOMBRE definido aquí crea clases como bg-NOMBRE, text-NOMBRE, border-NOMBRE.
+    #00B0AD es un color en hexadecimal: cantidades de rojo, verde y azul.) */
 @theme {
   --color-brand: #00B0AD;        /* botones */
   --color-brand-hover: #D6D6D6;  /* hover */
@@ -12,11 +28,13 @@
   --color-brand-strong: #007A78;
   --color-brand-strong-hover: #005654;
 }
-/* Tipografía única de todo el proyecto: cámbiela aquí y se aplica en todas las páginas */
+/* Tipografía única de todo el proyecto: cámbiela aquí y se aplica en todas las páginas
+   (se usa la primera fuente de la lista que exista en la computadora de quien visita) */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
+/* CSS normal: a todo el <body> (la página entera) se le aplica esa tipografía */
 body {
   font-family: var(--font-sans);
 }

@@ -3,10 +3,21 @@ import { api } from "../lib/api";
 import { inputCls, btnPrimary, btnOutline, btnGhostFila, btnDangerFila, tarjeta } from "../components/ui";
 import Icono from "../components/Icono";
 
+/* =====================================================================
+   GESTIÓN DE CUENTAS (/admin/cuentas, solo administradores)
+   ---------------------------------------------------------------------
+   Tabla con todas las cuentas de acceso y sus acciones: crear, editar,
+   restablecer contraseña, activar/desactivar y eliminar. Contiene tres
+   componentes: FormUsuario, PasswordGenerada y Usuarios (el principal).
+   ===================================================================== */
+
+// Texto que se muestra para cada valor de `rol`
 const PERFILES = { admin: "Administrador", investigador: "Investigador" };
 
 /* ---------- Formulario de cuenta (alta o edición) ---------- */
+// inicial: cuenta a editar (null = cuenta nueva)
 // ocupados: Set con los id de investigadores que ya tienen cuenta
+// (un Set es una colección sin repetidos; .has(x) dice si x está dentro)
 function FormUsuario({ inicial, investigadores, ocupados, onSave, onCancel }) {
   const [v, setV] = useState({
     correo: inicial?.correo ?? "",
@@ -92,8 +103,9 @@ function FormUsuario({ inicial, investigadores, ocupados, onSave, onCancel }) {
 }
 
 /* ---------- Contraseña temporal recién generada (se muestra una sola vez) ---------- */
-function PasswordGenerada({ correo, password, onCerrar }) {
+export function PasswordGenerada({ correo, password, onCerrar }) {
   const [copiado, setCopiado] = useState(false);
+  // navigator.clipboard = el portapapeles del sistema (como Ctrl+C)
   const copiar = () => navigator.clipboard?.writeText(password).then(() => setCopiado(true));
   return (
     <div role="status" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5">
@@ -112,9 +124,11 @@ function PasswordGenerada({ correo, password, onCerrar }) {
   );
 }
 
-/* ---------- Gestión de cuentas (solo administradores) ---------- */
+/* ---------- Gestión de cuentas (solo administradores) ----------
+   Props: investigadores (para ligar cuentas), idUsuarioActual (para no permitir acciones
+   sobre la propia cuenta), onAviso(texto) (mensaje de confirmación), onVolver (regresar al CVU) */
 export default function Usuarios({ investigadores, idUsuarioActual, onAviso, onVolver }) {
-  const [usuarios, setUsuarios] = useState(null);
+  const [usuarios, setUsuarios] = useState(null); // null = cargando
   const [error, setError] = useState("");
   const [form, setForm] = useState(null); // null | "nuevo" | cuenta que se edita
   const [generada, setGenerada] = useState(null); // { correo, password }
@@ -146,6 +160,8 @@ export default function Usuarios({ investigadores, idUsuarioActual, onAviso, onV
   };
 
   // Acciones de fila: muestran el error arriba si el servidor las rechaza
+  // accion(fn) "envuelve" fn: le agrega el manejo de errores y la recarga de la lista,
+  // para no repetir ese código en restablecer, alternarActivo y eliminar
   const accion = (fn) => async (u) => {
     setError("");
     try {
@@ -173,6 +189,26 @@ export default function Usuarios({ investigadores, idUsuarioActual, onAviso, onV
     await api.eliminarUsuario(u.id);
     onAviso("Cuenta eliminada");
   });
+
+  // Texto del estado de una cuenta y sus botones: los usan la tabla (escritorio) y las tarjetas (celular)
+  const Estado = ({ u }) =>
+    !u.activo ? "Desactivada" : u.debe_cambiar ? (
+      <span className="text-amber-700">Pendiente de primer ingreso</span>
+    ) : "Activa";
+  const Acciones = ({ u, yo }) => (
+    <>
+      <button onClick={() => { setGenerada(null); setForm(u); }} className={btnGhostFila}>
+        <Icono n="editar" /> Editar
+      </button>
+      {!yo && <button onClick={() => restablecer(u)} className={btnGhostFila}>Restablecer contraseña</button>}
+      {!yo && (
+        <button onClick={() => alternarActivo(u)} className={btnGhostFila}>
+          {u.activo ? "Desactivar" : "Activar"}
+        </button>
+      )}
+      {!yo && <button onClick={() => eliminar(u)} className={btnDangerFila}><Icono n="borrar" /> Eliminar</button>}
+    </>
+  );
 
   return (
     <section>
@@ -203,7 +239,26 @@ export default function Usuarios({ investigadores, idUsuarioActual, onAviso, onV
         {!usuarios ? (
           <div className="h-28 animate-pulse" aria-label="Cargando" />
         ) : (
-          <table className="w-full text-left text-sm">
+          <>
+          {/* En celular cada cuenta es una tarjeta (sm:hidden); desde 640 px se usa la tabla */}
+          <ul className="divide-y divide-slate-100 sm:hidden">
+            {usuarios.map((u) => {
+              const yo = u.id === idUsuarioActual;
+              return (
+                <li key={u.id} className={`px-4 py-3 text-sm ${u.activo ? "" : "text-slate-400"}`}>
+                  <p className="break-all font-medium">{u.correo}{yo && <span className="ml-2 text-xs text-slate-500">(usted)</span>}</p>
+                  <p className="mt-0.5 text-slate-500">
+                    {PERFILES[u.rol]}{u.investigador ? ` · ${u.investigador}` : ""}
+                  </p>
+                  <p className="mt-0.5"><Estado u={u} /></p>
+                  <div className="-ml-2.5 mt-2 flex flex-wrap gap-1">
+                    <Acciones u={u} yo={yo} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <table className="hidden w-full text-left text-sm sm:table">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-4 py-3">Correo</th>
@@ -215,29 +270,16 @@ export default function Usuarios({ investigadores, idUsuarioActual, onAviso, onV
             </thead>
             <tbody className="divide-y divide-slate-100">
               {usuarios.map((u) => {
-                const yo = u.id === idUsuarioActual;
+                const yo = u.id === idUsuarioActual; // la cuenta propia no se puede desactivar ni borrar
                 return (
                   <tr key={u.id} className={u.activo ? "" : "text-slate-400"}>
                     <td className="px-4 py-3 font-medium">{u.correo}{yo && <span className="ml-2 text-xs text-slate-500">(usted)</span>}</td>
                     <td className="px-4 py-3">{PERFILES[u.rol]}</td>
                     <td className="px-4 py-3">{u.investigador ?? "—"}</td>
-                    <td className="px-4 py-3">
-                      {!u.activo ? "Desactivada" : u.debe_cambiar ? (
-                        <span className="text-amber-700">Pendiente de primer ingreso</span>
-                      ) : "Activa"}
-                    </td>
+                    <td className="px-4 py-3"><Estado u={u} /></td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1 whitespace-nowrap">
-                        <button onClick={() => { setGenerada(null); setForm(u); }} className={btnGhostFila}>
-                          <Icono n="editar" /> Editar
-                        </button>
-                        {!yo && <button onClick={() => restablecer(u)} className={btnGhostFila}>Restablecer contraseña</button>}
-                        {!yo && (
-                          <button onClick={() => alternarActivo(u)} className={btnGhostFila}>
-                            {u.activo ? "Desactivar" : "Activar"}
-                          </button>
-                        )}
-                        {!yo && <button onClick={() => eliminar(u)} className={btnDangerFila}><Icono n="borrar" /> Eliminar</button>}
+                        <Acciones u={u} yo={yo} />
                       </div>
                     </td>
                   </tr>
@@ -245,6 +287,7 @@ export default function Usuarios({ investigadores, idUsuarioActual, onAviso, onV
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
     </section>
