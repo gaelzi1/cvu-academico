@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import Enlace from "./Enlace";
+import SaltarContenido from "./SaltarContenido";
+
+/* =====================================================================
+   BANNER: encabezado de todas las páginas (logo + barra de menú turquesa)
+   ---------------------------------------------------------------------
+   En pantallas grandes el menú es horizontal y los submenús se abren al
+   pasar el ratón. En pantallas pequeñas se convierte en un botón "Menú"
+   (hamburguesa) que despliega la lista en vertical.
+   ===================================================================== */
 
 /* ---------------------------------------------------------------
    Menú del banner. Para agregar o cambiar opciones edite solo esta lista.
+   - t: texto visible; href: dirección a la que lleva.
    - Sin "sub": el elemento es un enlace directo.
    - Con "sub": el elemento despliega un submenú.
 ---------------------------------------------------------------- */
@@ -56,8 +66,11 @@ const MENU = [
 const TURQUESA = "#00B0AD";
 const GRIS = "#D6D6D6";
 
-/* Detecta si la pantalla es de escritorio (menú con hover) o móvil (acordeón) */
+/* Detecta si la pantalla es de escritorio (menú con hover) o móvil (acordeón).
+   Hook propio: devuelve true si la ventana mide al menos 1280 px de ancho, y se
+   actualiza solo si la ventana cambia de tamaño. (useState/useEffect: ver lib/ruta.js) */
 function useEscritorio(query = "(min-width: 1280px)") {
+  // matchMedia evalúa una "media query" de CSS: una condición sobre la pantalla
   const [ok, setOk] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const m = window.matchMedia(query);
@@ -82,22 +95,30 @@ function Chevron({ abierto }) {
  
  
  
-// sinSesion: oculta el botón "Iniciar sesión" (por ejemplo, en la propia pantalla de login)
+// Props:
+// - logo: elemento a mostrar a la izquierda (p. ej. <img src="/logos/cite.png" />)
+// - sinSesion: oculta el botón "Iniciar sesión" (por ejemplo, en la propia pantalla de login)
 export default function Banner({ logo, sinSesion = false }) {
-  const [abierto, setAbierto] = useState(null); // índice del submenú abierto
+  const [abierto, setAbierto] = useState(null); // índice del submenú abierto (null = ninguno)
   const [movil, setMovil] = useState(false); // menú hamburguesa abierto
   const escritorio = useEscritorio();
+  // useRef crea una "referencia": aquí apunta al elemento <header> real de la página
+  // (se conecta abajo con ref={ref}) para saber si un clic cayó dentro o fuera de él
   const ref = useRef(null);
   const [conSesion, setConSesion] = useState(false); // con sesión activa el botón lleva directo a la administración
 
+  // Al aparecer, pregunta al servidor si hay sesión para cambiar el texto del botón.
+  // .catch(() => {}) ignora el error: si falla, el botón simplemente dice "Iniciar sesión".
   useEffect(() => {
     if (!sinSesion) api.sesion().then((r) => setConSesion(Boolean(r.usuario))).catch(() => {});
   }, [sinSesion]);
 
   // Cerrar con clic fuera o con Escape
+  // (document.addEventListener escucha eventos en toda la página: clics, teclas...)
   useEffect(() => {
     const fuera = (e) => { if (!ref.current?.contains(e.target)) setAbierto(null); };
-    const esc = (e) => { if (e.key === "Escape") setAbierto(null); };
+    // Escape cierra el submenú y también el menú del celular
+    const esc = (e) => { if (e.key === "Escape") { setAbierto(null); setMovil(false); } };
     document.addEventListener("mousedown", fuera);
     document.addEventListener("keydown", esc);
     return () => {
@@ -106,16 +127,22 @@ export default function Banner({ logo, sinSesion = false }) {
     };
   }, []);
 
+  // Si la ventana crece a tamaño escritorio, el menú del celular se cierra (y también su submenú)
+  useEffect(() => { if (escritorio) { setMovil(false); setAbierto(null); } }, [escritorio]);
+
   // En escritorio el clic solo abre (el hover ya controla el cierre); en móvil abre/cierra como acordeón
   const alClic = (i) => setAbierto(escritorio ? i : abierto === i ? null : i);
   // Al seguir un enlace (la página no se recarga) se cierran el submenú y el menú móvil
   const cerrar = () => { setAbierto(null); setMovil(false); };
 
+  // Lo que se dibuja. En JSX los comentarios van como {/* ... */}.
+  // style={{ ... }}: estilos CSS directos (las llaves dobles son: { JavaScript { objeto } })
   return (
     <header ref={ref} className="w-full">
+      <SaltarContenido />
       {/* Franja gris con el logo */}
       <div style={{ backgroundColor: GRIS }}>
-        <div className="flex flex-wrap items-center justify-between gap-4 px-10 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-10 sm:py-5">
           {logo ?? (
             <div className="rounded-lg border-2 border-dashed border-slate-400 px-6 py-4 text-sm text-slate-500">
 
@@ -148,7 +175,9 @@ export default function Banner({ logo, sinSesion = false }) {
             </svg>
           </button>
 
+          {/* En móvil la lista solo se ve si el menú está abierto; desde xl siempre se ve en fila */}
           <ul className={`${movil ? "flex" : "hidden"} flex-col xl:flex xl:flex-row`}>
+            {/* MENU.map dibuja un <li> por cada opción del menú (i = su posición: 0, 1, 2...) */}
             {MENU.map((item, i) => {
               const esAbierto = abierto === i;
               const alinearDerecha = i === MENU.length - 1; // evita que el último panel se salga de la pantalla
@@ -156,6 +185,8 @@ export default function Banner({ logo, sinSesion = false }) {
                 esAbierto ? "bg-white text-slate-700" : "text-white hover:bg-white/15"
               }`;
 
+              // key: React necesita un identificador único por elemento de una lista
+              // para saber cuál cambió entre un dibujo y el siguiente
               return (
                 <li
                   key={item.t}
@@ -163,6 +194,7 @@ export default function Banner({ logo, sinSesion = false }) {
                   onMouseEnter={() => escritorio && item.sub && setAbierto(i)}
                   onMouseLeave={() => escritorio && setAbierto(null)}
                 >
+                  {/* Con submenú es un botón que lo abre; sin submenú, un enlace */}
                   {item.sub ? (
                     <button className={estilo} aria-haspopup="true" aria-expanded={esAbierto} onClick={() => alClic(i)}>
                       {item.t}

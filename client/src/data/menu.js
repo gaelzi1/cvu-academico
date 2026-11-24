@@ -5,6 +5,13 @@
    - Elemento con grupo: { id, t, hijos: [ {id, t, tabla, cat?} ] } -> cada hijo es su propia página
    - cat: nombre de la categoría de Divulgación (debe coincidir con cat_categoria_divulgacion)
    - pendiente: true = aún no existe tabla en la BD
+   Campos de cada elemento:
+   - id:    identificador corto; es el que aparece en la URL (/perfil/3/docencia)
+   - t:     texto que se muestra en el menú
+   - tabla: tabla de la BD con los registros de esa página (ver server/tables.js)
+   - soloPerfil: true = solo aparece en el perfil público, no en la administración
+   "obligatorios" y "opcionales" son los dos bloques del menú.
+   Para agregar una sección nueva: créela aquí, en server/tables.js y en data/secciones.js.
 ---------------------------------------------------------------- */
 export const MENU = {
   obligatorios: [
@@ -40,12 +47,15 @@ export const MENU = {
   ],
 };
 
-// Lista plana de páginas (hojas); los hijos llevan el nombre de su grupo en "padre"
+// Lista plana de páginas (hojas); los hijos llevan el nombre de su grupo en "padre".
+// Un grupo como "Evaluaciones" no es una página: sus hijos sí. HOJAS los pone todos en una
+// sola lista, para buscar una página por id sin importar si está dentro de un grupo.
 export const HOJAS = [...MENU.obligatorios, ...MENU.opcionales].flatMap((i) =>
   i.hijos ? i.hijos.map((h) => ({ ...h, padre: i.t })) : [i]
 );
 
 // Registros de una página, dado el objeto { tabla: filas[] } que devuelve /api/perfil/:id
+// Las 4 páginas de Divulgación comparten la tabla "divulgacion": se separan por su categoría (_cat).
 export const filasDe = (hoja, secciones) => {
   const filas = secciones?.[hoja.tabla] ?? [];
   return hoja.cat ? filas.filter((r) => r._cat === hoja.cat) : filas;

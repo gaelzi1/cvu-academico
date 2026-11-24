@@ -1,10 +1,17 @@
 import { urlSegura } from "../lib/url";
 import { btnOutline, btnDanger, tarjeta } from "../components/ui";
 import Icono from "../components/Icono";
+import { rutaPerfil } from "../lib/perfiles";
 
-/* ---------- Ficha del investigador ---------- */
+/* ---------- Ficha del investigador ----------
+   Tarjeta de la administración con los datos del investigador elegido y los botones
+   Editar / Ver perfil público / Eliminar. */
 // Las acciones sobre el investigador viven en su propia tarjeta (cerca de lo que modifican)
-export default function FichaInvestigador({ inv, onEditar, onEliminar }) {
+// Props: inv = investigador; todos = lista completa de investigadores (para armar la dirección
+// del perfil con su nombre, ver lib/perfiles.js); onEditar / onEliminar = qué hacer al pulsar cada botón
+// (onEliminar no se pasa a quien no es admin, y entonces el botón no aparece)
+export default function FichaInvestigador({ inv, todos, onEditar, onEliminar }) {
+  // Primera letra del nombre y del apellido, p. ej. "AG", para cuando no hay foto
   const iniciales = [inv.nombre?.[0], inv.apellido_paterno?.[0]].filter(Boolean).join("");
   const foto = urlSegura(inv.foto_url);
   const dato = "inline-flex items-center gap-1.5 text-sm text-slate-600";
@@ -39,7 +46,8 @@ export default function FichaInvestigador({ inv, onEditar, onEliminar }) {
 
         <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">
           <button onClick={onEditar} className={btnOutline}><Icono n="editar" /> Editar datos</button>
-          <a href={`/perfil/${inv.id}`} target="_blank" rel="noreferrer" className={btnOutline}>
+          {/* <a> normal (no Enlace) porque abre el perfil en una pestaña nueva */}
+          <a href={rutaPerfil(inv, todos)} target="_blank" rel="noreferrer" className={btnOutline}>
             <Icono n="externo" /> Ver perfil público
           </a>
           {onEliminar && <button onClick={onEliminar} className={btnDanger}><Icono n="borrar" /> Eliminar</button>}

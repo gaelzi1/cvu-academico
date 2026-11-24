@@ -1,4 +1,8 @@
-/* ---------- Iconos (trazo, 20×20) ---------- */
+/* ---------- Iconos (trazo, 20×20) ----------
+   Los iconos son SVG: dibujos vectoriales descritos con texto. Cada valor de ICONOS es el
+   atributo "d" de un <path> (trazo): una serie de instrucciones de dibujo sobre una
+   cuadrícula de 20×20, p. ej. "M10 4v12" = "muévete a (10,4) y traza una línea vertical de 12".
+   Para agregar un icono, añada aquí una entrada nueva con su nombre y su trazo. */
 const ICONOS = {
   mas: "M10 4v12M4 10h12",
   editar: "M13.5 3.5l3 3L7 16H4v-3l9.5-9.5z",
@@ -17,6 +21,8 @@ const ICONOS = {
 };
 
 // n: nombre del icono en ICONOS. Es decorativo (aria-hidden): el texto del botón da el significado
+// className: tamaño (por defecto h-4 w-4 = 16×16 px). stroke="currentColor" toma el color del texto.
+// Uso: <Icono n="editar" />
 export default function Icono({ n, className = "h-4 w-4" }) {
   return (
     <svg viewBox="0 0 20 20" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.7"

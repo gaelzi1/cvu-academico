@@ -1,6 +1,41 @@
 -- =====================================================================
 -- Base de datos: cvu_academico  (MySQL 8.0+)
 -- Propuesta de modelo relacional para el registro de trayectoria académica
+--
+-- Este archivo crea la base de datos desde cero. Se ejecuta una vez:
+--   mysql -u root -p < database/cvu_academico.sql
+-- En SQL, todo lo que va después de "--" en una línea es un comentario.
+--
+-- GUÍA RÁPIDA PARA LEER ESTE ARCHIVO
+--   CREATE TABLE nombre ( ... )  crea una tabla; cada línea dentro es una columna:
+--                                nombre_columna  TIPO  reglas
+--   Tipos de dato:
+--     INT / SMALLINT        número entero (SMALLINT = más pequeño)
+--     UNSIGNED              sin negativos
+--     VARCHAR(n)            texto de hasta n caracteres
+--     CHAR(n)               texto de exactamente n caracteres
+--     TEXT                  texto largo
+--     YEAR / DATE           año / fecha (AAAA-MM-DD)
+--     TIMESTAMP             fecha y hora
+--     TINYINT(1)            se usa como sí/no (1 = sí, 0 = no)
+--     ENUM('a','b')         solo acepta uno de los valores de la lista
+--   Reglas:
+--     PRIMARY KEY           llave primaria: identifica cada fila; no se repite
+--     AUTO_INCREMENT        MySQL asigna el número solo (1, 2, 3...)
+--     NOT NULL / NULL       obligatorio / puede quedar vacío
+--     UNIQUE                no puede haber dos filas con el mismo valor
+--     DEFAULT x             valor si no se indica otro
+--     FOREIGN KEY (col) REFERENCES otra(col)
+--                           llave foránea: la columna apunta a una fila de otra
+--                           tabla (p. ej. id_institucion apunta a institucion).
+--                           MySQL impide guardar un id que no exista allá.
+--     ON DELETE CASCADE     si se borra la fila de la otra tabla (p. ej. el
+--                           investigador), se borran también las que apuntan a ella
+--     CHECK (condición)     MySQL rechaza la fila si no cumple la condición
+--     CONSTRAINT nombre     da un nombre a la regla (aparece en los mensajes de error)
+--   ENGINE=InnoDB           tipo de almacenamiento; necesario para llaves foráneas
+--                           y transacciones
+--   utf8mb4                 codificación que admite acentos, ñ y cualquier idioma
 -- =====================================================================
 CREATE DATABASE IF NOT EXISTS cvu_academico
   CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;

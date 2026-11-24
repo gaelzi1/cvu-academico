@@ -1,5 +1,14 @@
-// /api/:tabla — CRUD genérico de las secciones del CVU (lista blanca en tables.js).
-// Se monta al final porque "/:tabla" captura cualquier ruta de /api.
+/* =====================================================================
+   /api/:tabla — CRUD genérico de las secciones del CVU
+   ---------------------------------------------------------------------
+   En lugar de escribir cuatro rutas por cada sección (proyectos, docencia,
+   tesis...), estas cuatro rutas sirven para TODAS: el nombre de la tabla
+   viene en la URL. Ej.: POST /api/docencia, PUT /api/tesis_dirigida/4.
+   Solo se aceptan las tablas de la lista blanca en tables.js.
+
+   Se monta al final (en server/index.js) porque "/:tabla" captura
+   cualquier ruta de /api.
+   ===================================================================== */
 import { Router } from "express";
 import { pool, enTransaccion } from "../db.js";
 import { requiereSesion, verificarPermiso } from "../auth.js";
@@ -18,6 +27,7 @@ const getDef = (req) => {
 const router = Router();
 
 // GET /api/:tabla?investigador=ID — registros de una sección (público)
+// Lo que va después de "?" en la URL se lee con req.query (aquí req.query.investigador)
 router.get("/:tabla", ah(async (req, res) => {
   const def = getDef(req);
   const [rows] = await pool.query(buildSelect(req.params.tabla, def), [invId(req.query.investigador)]);
@@ -26,12 +36,14 @@ router.get("/:tabla", ah(async (req, res) => {
 
 // POST /api/:tabla — body: { investigador, valores: { columna: valor } }
 // Va en transacción porque valoresFila puede crear instituciones o países nuevos
+// (si el INSERT falla, tampoco quedan esos catálogos creados a medias)
 router.post("/:tabla", requiereSesion, ah(async (req, res) => {
   const def = getDef(req);
   const inv = invId(req.body.investigador);
   verificarPermiso(req, inv); // el investigador solo modifica su propio CVU
   const id = await enTransaccion(async (conn) => {
     const cols = ["id_investigador", ...def.cols];
+    // Arma "INSERT INTO tabla (col1, col2) VALUES (?, ?)" con tantos ? como columnas
     const [r] = await conn.query(
       `INSERT INTO ${req.params.tabla} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
       [inv, ...(await valoresFila(conn, def, req.body.valores))]
@@ -49,6 +61,7 @@ router.put("/:tabla/:id", requiereSesion, ah(async (req, res) => {
   const inv = invId(req.body.investigador);
   verificarPermiso(req, inv); // el investigador solo modifica su propio CVU
   await enTransaccion(async (conn) => {
+    // Arma "SET col1 = ?, col2 = ?, ..."
     const [r] = await conn.query(
       `UPDATE ${req.params.tabla} SET ${def.cols.map((c) => `${c} = ?`).join(", ")}
        WHERE ${def.pk} = ? AND id_investigador = ?`,

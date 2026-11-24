@@ -1,12 +1,22 @@
-// /api/usuarios — gestión de cuentas (solo administradores).
-// El admin crea la cuenta y el servidor genera una contraseña temporal que se muestra UNA vez;
-// la persona debe cambiarla al entrar por primera vez.
+/* =====================================================================
+   /api/usuarios — gestión de cuentas (solo administradores)
+   ---------------------------------------------------------------------
+   Una "cuenta" (tabla usuario) es lo que permite entrar a la
+   administración: correo, contraseña y perfil (admin o investigador).
+   Es distinta del "investigador" (tabla investigador), que es la persona
+   cuyo CVU se publica. Una cuenta de perfil investigador está ligada a
+   un investigador mediante id_investigador.
+
+   El admin crea la cuenta y el servidor genera una contraseña temporal que se muestra UNA vez;
+   la persona debe cambiarla al entrar por primera vez.
+   ===================================================================== */
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requiereAdmin, hashPassword, passwordTemporal, normalizarCorreo } from "../auth.js";
 import { HttpError, ah } from "../http.js";
 
 const ROLES = ["admin", "investigador"];
+// Convierte el :id de la URL en número entero positivo, o responde 400
 const usuarioId = (v) => {
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1) throw new HttpError(400, "Usuario inválido");
@@ -18,10 +28,11 @@ async function datosUsuario(b) {
   const correo = normalizarCorreo(b.correo);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw new HttpError(400, "Escriba un correo válido");
   if (!ROLES.includes(b.rol)) throw new HttpError(400, "Perfil inválido");
-  let inv = null;
+  let inv = null; // los admin no van ligados a ningún investigador
   if (b.rol === "investigador") {
     inv = Number(b.id_investigador);
     if (!Number.isInteger(inv) || inv < 1) throw new HttpError(400, "Elija el investigador de esta cuenta");
+    // SELECT 1 ... solo comprueba si existe la fila (no importa su contenido)
     const [[existe]] = await pool.query("SELECT 1 FROM investigador WHERE id_investigador = ?", [inv]);
     if (!existe) throw new HttpError(400, "El investigador elegido no existe");
   }
@@ -29,19 +40,23 @@ async function datosUsuario(b) {
 }
 
 // Traduce los UNIQUE de la tabla a mensajes claros
+// (UNIQUE = regla de la BD que impide dos filas con el mismo valor en una columna)
 function duplicado(e) {
-  if (e.code !== "ER_DUP_ENTRY") return e;
+  if (e.code !== "ER_DUP_ENTRY") return e; // otro tipo de error: se devuelve sin cambios
   return new HttpError(400, /uq_usuario_inv/.test(e.sqlMessage)
     ? "Ese investigador ya tiene una cuenta"
     : "Ya existe una cuenta con ese correo");
 }
 
-// Evita quedarse sin administradores activos (o quitarse el acceso a uno mismo)
+// Evita quedarse sin administradores activos (o quitarse el acceso a uno mismo).
+// { rol, activo, borrar = false } recibe un objeto y saca esas tres propiedades
+// (borrar vale false si no se manda).
 async function protegerAdmins(req, id, { rol, activo, borrar = false }) {
   const pierdeAdmin = borrar || rol !== "admin" || !activo;
-  if (!pierdeAdmin) return;
+  if (!pierdeAdmin) return; // el cambio no le quita poderes de admin a nadie
   if (id === req.usuario.id)
     throw new HttpError(400, borrar ? "No puede eliminar su propia cuenta" : "No puede quitarse a sí mismo el perfil de administrador ni desactivarse");
+  // ¿Cuántos admin activos quedarían sin contar a este? (<> significa "distinto de")
   const [[{ n }]] = await pool.query(
     "SELECT COUNT(*) AS n FROM usuario WHERE rol = 'admin' AND activo = 1 AND id_usuario <> ?",
     [id]
@@ -52,6 +67,7 @@ async function protegerAdmins(req, id, { rol, activo, borrar = false }) {
 const router = Router();
 router.use(requiereAdmin); // todas las rutas de este archivo exigen perfil admin
 
+// GET /api/usuarios
 // Lista de cuentas con el nombre del investigador ligado (si lo hay)
 router.get("/", ah(async (_req, res) => {
   const [rows] = await pool.query(
@@ -61,9 +77,11 @@ router.get("/", ah(async (_req, res) => {
      LEFT JOIN investigador v ON v.id_investigador = u.id_investigador
      ORDER BY u.rol, u.correo`
   );
+  // MySQL guarda verdadero/falso como 1/0; se convierten a true/false
   res.json(rows.map((r) => ({ ...r, debe_cambiar: Boolean(r.debe_cambiar), activo: Boolean(r.activo) })));
 }));
 
+// POST /api/usuarios
 // Alta de cuenta: responde la contraseña temporal para que el admin se la entregue a la persona
 router.post("/", ah(async (req, res) => {
   const datos = await datosUsuario(req.body);
@@ -79,6 +97,7 @@ router.post("/", ah(async (req, res) => {
   }
 }));
 
+// PUT /api/usuarios/:id
 // Edición de cuenta: correo, perfil, investigador ligado y activar/desactivar
 router.put("/:id", ah(async (req, res) => {
   const id = usuarioId(req.params.id);
@@ -97,6 +116,7 @@ router.put("/:id", ah(async (req, res) => {
   res.status(204).end();
 }));
 
+// POST /api/usuarios/:id/restablecer
 // Genera otra contraseña temporal (p. ej. si la olvidó) y cierra sus sesiones abiertas
 router.post("/:id/restablecer", ah(async (req, res) => {
   const id = usuarioId(req.params.id);
@@ -109,6 +129,7 @@ router.post("/:id/restablecer", ah(async (req, res) => {
   res.json({ password });
 }));
 
+// DELETE /api/usuarios/:id
 // Borra solo la cuenta de acceso; el investigador y su CVU se conservan
 router.delete("/:id", ah(async (req, res) => {
   const id = usuarioId(req.params.id);

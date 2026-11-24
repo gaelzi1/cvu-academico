@@ -22,6 +22,7 @@ const TIPOS = {
   OTHER: "Otro",
 };
 // ORCID manda el tipo como "journal-article"; se normaliza a "JOURNAL_ARTICLE" para buscarlo
+// (si no está en TIPOS se muestra "journal article": sin guiones y en minúsculas)
 const tipo = (t) => (t ? TIPOS[t.toUpperCase().replaceAll("-", "_")] ?? t.replaceAll(/[_-]/g, " ").toLowerCase() : null);
 
 /**
@@ -31,8 +32,9 @@ const tipo = (t) => (t ? TIPOS[t.toUpperCase().replaceAll("-", "_")] ?? t.replac
  * - error: mensaje si la consulta falló
  */
 export default function OrcidPanel({ orcid, obras, error }) {
-  const [todas, setTodas] = useState(false);
+  const [todas, setTodas] = useState(false); // false = solo las primeras POR_PAGINA obras
 
+  // Casos especiales antes de la lista (cada `return` termina el componente ahí)
   if (!orcid) return <p className="text-sm text-slate-500">Este investigador aún no tiene un ORCID iD registrado.</p>;
   if (error)
     return (
@@ -41,12 +43,14 @@ export default function OrcidPanel({ orcid, obras, error }) {
   if (!obras) return <p className="text-sm text-slate-500">Consultando obras en ORCID…</p>;
   if (obras.length === 0) return <p className="text-sm text-slate-500">Sin obras públicas en ORCID.</p>;
 
+  // .slice(0, 10) = los primeros 10 elementos de la lista
   const visibles = todas ? obras : obras.slice(0, POR_PAGINA);
 
   return (
     <div>
       <ul className="space-y-3">
         {visibles.map((o, i) => {
+          // Pares [etiqueta, valor]; .filter quita los que no tienen valor
           const datos = [
             ["Año", o.anio],
             ["Tipo", tipo(o.tipo)],
@@ -73,6 +77,7 @@ export default function OrcidPanel({ orcid, obras, error }) {
           );
         })}
       </ul>
+      {/* Botón para ver todas / menos (solo si hay más de POR_PAGINA obras) */}
       {obras.length > POR_PAGINA && (
         <button onClick={() => setTodas(!todas)} className="mt-4 text-sm font-medium text-brand-strong hover:underline">
           {todas ? "Mostrar menos" : `Mostrar las ${obras.length} obras`}
