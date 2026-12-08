@@ -38,3 +38,9 @@
 body {
   font-family: var(--font-sans);
 }
+
+/* El banner queda fijo arriba (60 px compacto): al saltar a una parte de la página
+   (p. ej. con "Saltar al contenido"), el navegador deja ese espacio para no taparla */
+html {
+  scroll-padding-top: 72px;
+}

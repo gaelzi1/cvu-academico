@@ -11,6 +11,7 @@ import AnteriorSiguiente from "../components/AnteriorSiguiente";
 import Enlace from "../components/Enlace";
 import OrcidPanel from "./OrcidPanel";
 import Registros from "./Registros";
+import QRCodeCVU from "../components/QRCode";
 
 /* ---------- Perfil de un investigador ----------
    Página pública de un investigador. A la izquierda: contacto y menú de secciones.
@@ -120,16 +121,16 @@ export default function PerfilInvestigador({ clave, seccion }) {
 
         {/* Dos columnas desde pantallas md: 260 px a la izquierda y el resto a la derecha */}
         <div className="grid gap-6 md:grid-cols-[260px_1fr] md:gap-8">
-          {/* Columna izquierda: contacto y menú */}
-          {/* max-md:contents: en celular el <aside> "desaparece" y sus hijos quedan directo en la
+          {/* Columna izquierda: datos del investigador y menú */}
+          {/* Se queda fijo al bajar, debajo del banner compacto (60 px de Banner.jsx + margen).
+              max-md:contents: en celular el <aside> "desaparece" y sus hijos quedan directo en la
               cuadrícula, para que el botón Secciones pueda quedarse fijo arriba al bajar por la página */}
-          <aside className="space-y-4 self-start max-md:contents md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] md:overflow-y-auto">
+          <aside className="space-y-4 self-start max-md:contents md:sticky md:top-[84px] md:max-h-[calc(100vh-84px-1.5rem)] md:overflow-y-auto">
             <div className="rounded-xl border border-marco bg-slate-50 p-5">
-              <p className="text-sm font-medium text-slate-500">Contacto</p>
               {/* Foto y nombre: vuelven al resumen del perfil */}
               <Enlace href={base} aria-current={!item ? "page" : undefined}
                 title="Ver perfil"
-                className="group mt-3 flex w-full items-center gap-3 border-b border-slate-200 pb-4 text-left">
+                className="group flex w-full items-center gap-3 border-b border-slate-200 pb-4 text-left">
                 <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-full border border-marco transition-shadow group-hover:ring-2 group-hover:ring-brand">
                   {urlSegura(inv.foto_url) ? (
                     <img src={urlSegura(inv.foto_url)} alt="" className="h-full w-full object-cover" />
@@ -152,7 +153,7 @@ export default function PerfilInvestigador({ clave, seccion }) {
             </div>
 
             <MenuLateral activo={item?.id ?? null} hrefDe={hrefDe} contar={contar}
-              ocultarVacios publico encabezados={false} topMovil="top-2" />
+              ocultarVacios publico encabezados={false} topMovil="top-[68px]" />
           </aside>
 
           {/* Columna principal */}
@@ -165,13 +166,17 @@ export default function PerfilInvestigador({ clave, seccion }) {
                 </h1>
 
                 <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:flex-row">
-                  <div className="h-[208px] w-[160px] shrink-0 sm:h-[260px] sm:w-[200px] self-center overflow-hidden rounded-xl border border-marco sm:self-start">
+                 
+                  <div className="h-[208px] w-[160px]  shrink-0 sm:h-[260px] sm:w-[200px] self-center overflow-hidden rounded-xl border border-marco sm:self-start">
                     {urlSegura(inv.foto_url) ? (
                       <img src={urlSegura(inv.foto_url)} alt={inv.nombre_completo} className="h-full w-full object-cover" />
                     ) : (
                       <Silueta />
                     )}
                   </div>
+                
+                 
+                    
                   <dl className="min-w-0 flex-1 self-start rounded-xl border border-marco bg-white px-4 py-2 shadow-sm sm:px-8">
                     <Fila etiqueta="Institución">{inv.institucion || "—"}</Fila>
                     <Fila etiqueta="SNII">{inv.snii || "Sin nivel"}</Fila>
@@ -182,6 +187,7 @@ export default function PerfilInvestigador({ clave, seccion }) {
                       </Fila>
                     )}
                     {inv.breve_semblanza && <Fila etiqueta="Breve semblanza">{inv.breve_semblanza}</Fila>}
+                   <QRCodeCVU url={base} />
                   </dl>
                 </div>
               </>

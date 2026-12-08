@@ -23,7 +23,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css"; // estilos globales (Tailwind)
 import AdminApp from "./admin/AdminApp.jsx";
-import PublicoApp from "./publico/PublicoApp.jsx";
+import PublicoApp from "./public/PublicoApp.jsx";
 import { useRuta } from "./lib/ruta";
 
 // /admin/... = administración (pide sesión); cualquier otra ruta = consulta pública (directorio y /perfil/:id)
