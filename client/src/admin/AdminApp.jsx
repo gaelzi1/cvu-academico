@@ -22,7 +22,7 @@ import Administracion from "./Administracion";
 function PantallaCentrada({ children }) {
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
-      <Banner logo={<img src="/logos/cite.png" alt="CITE" className="h-12 sm:h-18" />} sinSesion />
+      <Banner />
       <main id="contenido" tabIndex={-1} className="relative flex flex-1 focus:outline-none flex-col items-center justify-center px-4 pb-10 pt-14 sm:py-16">
         <Enlace href="/" className="absolute left-4 top-4 text-sm text-slate-500 hover:text-slate-700 hover:underline sm:left-10">
           ← Volver al directorio

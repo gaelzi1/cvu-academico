@@ -165,7 +165,8 @@ en la misma terminal. Si la API muestra un error y se detiene, revise la [secci�
 ### 4.6 Usar la aplicación
 
 1. Abra **http://localhost:5173** → verá el directorio público (vacío la primera vez).
-2. Presione **Iniciar sesión** en el banner → escriba el correo y la contraseña temporal del paso 4.4, y elija una contraseña propia.
+2. Abra **http://localhost:5173/admin** (el sitio público no tiene botón de inicio de sesión: a los investigadores
+   se les comparte esta dirección) → escriba el correo y la contraseña temporal del paso 4.4, y elija una contraseña propia.
 3. Como no hay investigadores, la administración le pedirá crear el primero (el ORCID iD es obligatorio).
 4. Elija una sección en el menú lateral y agregue registros con el formulario.
 5. Presione **Ver perfil público** para ver cómo queda la página que verán los visitantes.
@@ -259,7 +260,7 @@ cvu-academico/
 │       │   ├── Registros.jsx        Lista de registros de una sección (solo lectura)
 │       │   └── OrcidPanel.jsx       Publicaciones traídas de ORCID
 │       ├── components/          Piezas usadas por ambas partes
-│       │   ├── Banner.jsx           Encabezado con logo, menú institucional y botón de sesión
+│       │   ├── Banner.jsx           Encabezado: logo (enlace al directorio) y franja turquesa
 │       │   ├── MenuLateral.jsx      Menú de secciones (con grupos desplegables)
 │       │   ├── Icono.jsx            Iconos SVG por nombre: <Icono n="editar" />
 │       │   ├── Aviso.jsx            Mensaje temporal "Registro agregado", etc.
@@ -282,7 +283,7 @@ cvu-academico/
 |---|---|
 | Cambiar los campos de un formulario de sección | `client/src/data/secciones.js` (y la tabla en el SQL + `server/tables.js` si es una columna nueva) |
 | Cambiar el orden o los nombres del menú lateral | `client/src/data/menu.js` |
-| Cambiar los enlaces del banner | `client/src/components/Banner.jsx` (lista `MENU` al inicio) |
+| Cambiar el encabezado (logo y franja turquesa) | `client/src/components/Banner.jsx` |
 | Cambiar colores de la marca | `client/src/index.css` |
 | Cambiar el estilo de botones o campos en toda la app | `client/src/components/ui.js` |
 | Cambiar cómo se ve el perfil público | `client/src/publico/PerfilInvestigador.jsx` |

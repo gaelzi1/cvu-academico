@@ -14,7 +14,7 @@ export default function PublicoApp() {
   // <> ... </> es un "fragmento": agrupa varios elementos sin agregar una etiqueta extra
   return (
     <>
-      <Banner logo={<img src="/logos/cite.png" alt="CITE" className="h-12 sm:h-17" />} />
+      <Banner />
       {/* key: al pasar a otro investigador se reinicia el estado (datos, obras de ORCID) */}
       {p ? <PerfilInvestigador key={p.nombre} clave={p.nombre} seccion={p.seccion ?? null} /> : <Directorio />}
     </>
